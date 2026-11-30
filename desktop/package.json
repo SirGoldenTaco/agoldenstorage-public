@@ -1,0 +1,71 @@
+{
+  "name": "agoldenstorage",
+  "productName": "aGoldenStorage",
+  "version": "1.0.0",
+  "description": "aGoldenStorage: what takes room on your drives, and cleaning up junk, orphans, big and duplicate files",
+  "author": "SirGoldenTaco",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "afterPack": "./ag-afterpack.js",
+    "appId": "ca.sirgoldentaco.agoldenstorage.public",
+    "productName": "aGoldenStorage",
+    "files": [
+      "single.js",
+      "main.js",
+      "preload.js",
+      "tray.js",
+      "danger.js",
+      "i18n-main.js",
+      "clip.js",
+      "scan.js",
+      "clean.js",
+      "icon.png",
+      "update-config.json",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "aGoldenStorage.exe",
+      "unpackDirName": "aGoldenStorage"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "Utility",
+      "artifactName": "aGoldenStorage.AppImage",
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "desktopName": "aGoldenStorage.desktop"
+}

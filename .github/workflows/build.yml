@@ -1,0 +1,174 @@
+name: Build apps
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', '.github/workflows/cleanup.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build aGoldenStorage.exe
+        working-directory: desktop
+        env:
+          UPDATE_TOKEN: ''
+        run: |
+          rm -rf web && cp -r ../web web
+          node -e "require('fs').writeFileSync('update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
+          npm pkg set version="1.${{ github.run_number }}.0"
+          npm install --no-audit --no-fund
+          if [ -f helper/AgHelper.cs ]; then node helper/build.js; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
+          npm run dist
+          cp dist/aGoldenStorage.exe ../aGoldenStorage.exe
+
+      - name: Release page (what changed, SHA-256, VirusTotal, attestation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          set +e
+          R="${{ github.repository }}"; NEW="v1.${{ github.run_number }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
+          PREV=$(gh release list -R "$R" -L 1 --exclude-drafts --json tagName -q '.[0].tagName' 2>/dev/null)
+          VT=""
+          if [ -n "$VT_KEY" ]; then
+            # the free key allows about 4 requests a minute (shared with other repos): wait and try again when it's busy
+            sleep $(( RANDOM % 50 ))
+            for f in aGoldenStorage.exe; do
+              code=""
+              for t in 1 2 3 4 5 6; do
+                url=$(curl -s -H "x-apikey: $VT_KEY" https://www.virustotal.com/api/v3/files/upload_url | python -c "import sys,json;print(json.load(sys.stdin)['data'])" 2>/dev/null)
+                if [ -n "$url" ]; then code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-apikey: $VT_KEY" -F "file=@$f" "$url"); fi
+                [ "$code" = "200" ] && break
+                echo "VirusTotal busy for $f (try $t), waiting a minute"; sleep 65
+              done
+              echo "VirusTotal upload $f: $code"; [ "$code" = "200" ] && VT="$VT $f"
+            done
+          else echo "::warning::No VIRUSTOTAL_API_KEY secret: the files were not sent to VirusTotal."; fi
+          {
+            if [ -f RELEASE-NOTES.md ]; then cat RELEASE-NOTES.md; echo; fi
+            if [ -n "$PREV" ]; then
+              echo "**Files changed since ${PREV#v} (from the code itself):**"
+              echo '```'
+              gh api "repos/$R/compare/$PREV...${{ github.sha }}" --jq '.files[] | "\(.filename) | +\(.additions) -\(.deletions)"' || echo "(couldn't list them)"
+              echo '```'
+              echo "Line by line: ${{ github.server_url }}/$R/compare/$PREV...$NEW"
+              echo
+            fi
+            echo "## Download"
+            echo
+            echo "- **Windows:** download \`aGoldenStorage.exe\` and run it (nothing to install). If SmartScreen says *Windows protected your PC*, choose **More info → Run anyway** (the file isn't code-signed)."
+            true
+            echo
+            echo "It was built by GitHub from commit \`${GITHUB_SHA:0:7}\` ([the build]($RUN))."
+            echo
+            echo "SHA-256:"
+            for f in aGoldenStorage.exe; do echo "- \`$f\`: \`$(sha256sum "$f" | cut -d' ' -f1)\`"; done
+            echo
+            echo "**Check that a download is really from this code:**"
+            echo '```'
+            for f in aGoldenStorage.exe; do echo "gh attestation verify $f -R $R"; done
+            echo '```'
+            echo "All the build records: ${{ github.server_url }}/$R/attestations"
+            echo
+            if [ -n "$VT" ]; then
+              echo "**Virus scans (VirusTotal, about 70 engines):**"
+              for f in $VT; do echo "- https://www.virustotal.com/gui/file/$(sha256sum "$f" | cut -d' ' -f1)"; done
+              echo
+              echo "Results appear a few minutes after the release. A few engines sometimes flag apps built like this one; the attestation above is the way to confirm a file matches this code."
+            else
+              echo "**Virus scans:** not sent to VirusTotal for this release; you can check a file yourself by uploading it at https://www.virustotal.com."
+            fi
+          } > release-body.md
+          cat release-body.md
+          exit 0
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            aGoldenStorage.exe
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" aGoldenStorage.exe -R "${{ github.repository }}" \
+            --title "aGoldenStorage 1.${{ github.run_number }}" --latest --notes-file release-body.md
+      - name: Keep only the 3 newest versions
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list -L 300 --exclude-drafts --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' -R "$GITHUB_REPOSITORY" |
+          while read -r t; do
+            [ -n "$t" ] && gh release delete "$t" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          done
+
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build aGoldenStorage.AppImage
+        working-directory: desktop
+        env:
+          UPDATE_TOKEN: ''
+        run: |
+          rm -rf web && cp -r ../web web
+          node -e "require('fs').writeFileSync('update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
+          npm pkg set version="1.${{ github.run_number }}.0"
+          npm install --no-audit --no-fund
+          npm run dist:linux
+          cp dist/aGoldenStorage.AppImage ../aGoldenStorage.AppImage
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: aGoldenStorage.AppImage
+      - name: Add it to the release (with its SHA-256, check and scan)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          R="${{ github.repository }}"; TAG="v1.${{ github.run_number }}"
+          gh release upload "$TAG" aGoldenStorage.AppImage -R "$R"
+          set +e
+          SUM=$(sha256sum aGoldenStorage.AppImage | cut -d' ' -f1); VTOK=""
+          if [ -n "$VT_KEY" ]; then
+            sleep $(( RANDOM % 50 ))
+            for t in 1 2 3 4 5 6; do
+              url=$(curl -s -H "x-apikey: $VT_KEY" https://www.virustotal.com/api/v3/files/upload_url | python3 -c "import sys,json;print(json.load(sys.stdin)['data'])" 2>/dev/null)
+              code=""; if [ -n "$url" ]; then code=$(curl -s -o /dev/null -w "%{http_code}" -H "x-apikey: $VT_KEY" -F "file=@aGoldenStorage.AppImage" "$url"); fi
+              [ "$code" = "200" ] && VTOK=1 && break
+              echo "VirusTotal busy (try $t), waiting a minute"; sleep 65
+            done
+          fi
+          gh release view "$TAG" -R "$R" --json body -q .body > body.md
+          {
+            echo
+            echo "## Linux"
+            echo
+            echo "- **Linux (64-bit):** download \`aGoldenStorage.AppImage\`, make it runnable (\`chmod +x aGoldenStorage.AppImage\`, or Properties → Allow executing) and open it. Nothing to install. Built by GitHub from the same commit, on GitHub's own Linux machine."
+            echo
+            echo "SHA-256: \`aGoldenStorage.AppImage\`: \`$SUM\`"
+            echo
+            echo '```'
+            echo "gh attestation verify aGoldenStorage.AppImage -R $R"
+            echo '```'
+            if [ -n "$VTOK" ]; then echo "Virus scan (VirusTotal): https://www.virustotal.com/gui/file/$SUM"; else echo "Virus scan: not sent to VirusTotal for this file; you can upload it yourself at https://www.virustotal.com."; fi
+          } >> body.md
+          gh release edit "$TAG" -R "$R" --notes-file body.md
+          exit 0
