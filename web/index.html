@@ -8,6 +8,10 @@
 <style>
   /* Junk: each place's files */
   .jrow .pick .btn,.jrow .pick button{align-self:center;margin-left:8px;white-space:nowrap}
+  /* how safe it is to remove: the same four words everywhere */
+  .exl{display:block;margin-top:3px}.exb{display:inline-block;font-size:11.5px;font-weight:700;border-radius:20px;padding:0 8px;border:1px solid;margin-right:2px}
+  .exb-safe{color:#3fb950;border-color:#3fb950}.exb-usually{color:var(--gold);border-color:var(--gold)}.exb-careful{color:#f0883e;border-color:#f0883e}.exb-dont{color:#ff6b6b;border-color:#ff6b6b}
+  .exai{margin:8px 0 4px 28px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-size:13.5px}.exai p{margin:4px 0}.exai ul{margin:4px 0;padding-left:20px}
   .jfiles{margin:2px 0 10px 28px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-size:12.5px}
   .jtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.jtop input{flex:1 1 200px;padding:6px 9px;font-size:13px}
   .jlist{max-height:340px;overflow:auto}.jf{display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}.jf:last-child{border-bottom:0}
@@ -369,7 +373,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   </div>
   <div id="c-junk">
     <div class="card">
-      <div class="kv dim" style="margin-bottom:6px">Caches and leftovers that are safe to remove: the programs that made them make them again when needed. Untick what you want to keep.</div>
+      <div class="kv dim" style="margin-bottom:6px">Caches and leftovers. Each one says how safe it is to remove and what happens after. Untick what you want to keep.</div>
       <div id="adminRow" hidden class="kv" style="margin:6px 0">Some of it needs administrator rights: close aGoldenStorage, then right-click it and choose <b>Run as administrator</b> (Windows asks first). The app never does this by itself.</div>
       <div id="junkList"></div>
     </div>
@@ -439,6 +443,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="sw"><div class="t">Leftovers: also show folders used in the last 30 days<small>Off: a folder changed lately is most likely still used, so it isn't listed.</small></div><label class="tg"><input type="checkbox" id="oRecent"><i></i></label></div>
     <div class="kv dim" id="rootInfo" style="margin-top:8px"></div>
   </div>
+  <div class="card" id="claudeCard">
+    <div class="sec" style="margin-top:0">Claude</div>
+    <div class="kv dim" style="margin-bottom:6px">Optional. Clean up explains every item by itself; with Claude set up, <b>✨ Ask Claude</b> on an item asks Claude (with a web search) for more about that kind of file. It shows exactly what is sent first, and only when you press it; the answer is advice, nothing is removed by it.</div>
+    <div id="agcBox"></div>
+  </div>
   <div class="card" id="winCard" hidden><div class="sec" style="margin-top:0">Window</div></div>
   <div class="card"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
 </section>
@@ -446,6 +455,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <div id="toast" hidden></div>
 <div id="ask" hidden style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px"><div class="card" style="max-width:460px;width:100%"><div id="askT" style="font-size:15px;margin-bottom:12px;overflow-wrap:anywhere;white-space:pre-line;max-height:70vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;gap:8px;display:flex;flex-wrap:wrap"><button type="button" class="ghost small" id="askNo"></button><button type="button" class="small" id="askYes"></button></div></div></div>
 <script>window.APPCFG = { name: "aGoldenStorage", key: "agoldenstorage", local: true };</script>
+<script src="agclaude.js"></script>
+<script src="explain.js"></script>
 <script src="common.js"></script>
 <script src="space.js"></script>
 <script src="app.js"></script>

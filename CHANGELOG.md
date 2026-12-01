@@ -2,6 +2,13 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 1.4
+
+- **New: how safe each item is.** Every junk place and every file in Big & old and Duplicates now shows one of four words, the same everywhere (**Safe**, **Usually safe**, **Careful** or **Don't unless you know**), and an **After:** line saying what happens after removing it. They're built in, work offline and never tick or untick anything. Junk's top line now says so.
+- **New: Ask Claude (optional, off).** With your own Claude API key in **Settings → Claude**, an **Ask Claude** button shows on each item (as soon as the key is saved). It first shows exactly what will be sent: the kind of item, its size and a cut-down folder, never your user name, folder names of your own or file names. Nothing is sent until you press **Send to Claude**. Claude may search the web and answers what it is, how safe it is and what to do first, with the pages it used as links that open in your browser. The answer is advice only: nothing is ticked or removed by it. Each answer costs a little on your own Anthropic account.
+
+New internet connection: `api.anthropic.com`, only with your own key and only when you press **Send to Claude**. Every setting stays off.
+
 ## 1.3
 
 - **New: Find.** Every file and folder name on the drives you choose, searched as you type. **Make the list** reads a drive's names (or a Space scan does, if you turn on *Space scans also make the search list*, off); the lists are kept compressed in the app's own settings folder. Search words (exact, -leave out, a|b, `*` `?`, `ext:`, `size:`, `alloc:`, `path:`, `folder:` / `file:`, `case:`, `regex:` and more), kind filters, sortable columns, Ctrl+F; Enter opens, Ctrl+Enter shows it in its folder, Ctrl+C copies the path. While a list is made, a line shows the drive, names so far, time and **Stop**; then it says how it went (✕ hides it).

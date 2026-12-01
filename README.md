@@ -3,7 +3,8 @@
 What takes room on your drives, and cleaning it up. For Windows and Linux. Everything stays on your computer: nothing
 is sent anywhere.
 
-> ⚠️ **Removing files can't always be undone, and removing the wrong one can break a program or lose your data.** aGoldenStorage never ticks anything for you and sends removed files to the Recycle Bin by default, but you decide what goes. Look at what you tick, and keep a backup of anything important before a big clean-up.
+> [!WARNING]
+> **Used the wrong way, this can delete files you need or break a program.** Cleaning sends files to the Recycle Bin (Linux: the Trash) by default, but **Remove for good** and **Replace with hard links** skip it, Windows deletes for good what the Recycle Bin can't take (files on a USB stick or a network drive, or too big for it), and as administrator it can clean Windows' own folders. aGoldenStorage never ticks anything for you. Read what each item is and how safe it is to remove before you clean, untick anything you're not sure about, and keep a backup of files you can't lose.
 
 ## Special thanks
 
@@ -62,8 +63,12 @@ Pick a drive (or **Scan a folder…**) and press **Scan**. Two views (the **Basi
 
 ## Clean up
 
+**How safe each item is:** every junk place and every file in Big & old and Duplicates shows one of four words, the same everywhere: **Safe**, **Usually safe**, **Careful** or **Don't unless you know**, and an **After:** line (what happens after removing it). Junk places are labelled by what they are; files by their kind and where they are (an installer in Downloads is *Usually safe*; pictures, videos, documents, archives and disk images are *Careful*; program files, a game's data, `.dll` / `.sys` files and anything in Windows, Program Files or ProgramData is *Don't unless you know*). These labels are built in: they work offline and never tick or untick anything.
+
+**✨ Ask Claude (optional, off):** only when you've put your own Claude API key in **Settings → Claude**, an **Ask Claude** button shows on each item. Pressing it first shows a pop-up with **exactly** what will be sent, and nothing goes until you press **Send to Claude**. What's sent: the kind of item, its size and file count, and a cut-down folder (your user folder becomes `%USERPROFILE%` or `~`; only well-known folder names are kept, anything else becomes `…`). Your user name, folder names of your own and file names are never sent. Claude may search the web (up to 3 searches) and answers what it is, which program makes it, how safe it is, what happens after and what to do first, with the pages it used as links that open in your browser. The answer is advice only: nothing is ticked or removed by it. Each answer, and each web search, costs a little on your own Anthropic account.
+
 **Be careful here.** Each kind has its own risk, for example:
-- **Junk:** programs rebuild these by themselves, but the first start after a clean-up can be slower (caches, shader caches), and some programs or websites may sign you out.
+- **Junk:** programs rebuild these by themselves, but the first start after a clean-up can be slower (caches, shader caches), and some programs may need to load things again. Clearing a browser's cache normally keeps you signed in (cookies aren't removed); clearing a chat app's cache (Discord, Slack, Teams) makes it download pictures and files again as you scroll (close it first).
 - **Leftovers:** a folder can look unused and still belong to something: a portable program, a game's saves, a program installed without an uninstall entry. Use **Look inside** first.
 - **Big & old:** an old file can still be one you need (a disk image, an installer you can't download again, a video you never backed up).
 - **Duplicates:** a program may need its own copy of a file in its own folder. Remove duplicates among your own files (pictures, videos, downloads), not inside program or game folders.
@@ -126,13 +131,13 @@ administrator**, or [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-pub
 Every switch starts off: Space scans also make the search list, Keep the search lists up to date, Remove for good, showing leftovers used in the last 30 days, Minimize and Close to the system
 tray, Start with Windows (Linux: Start when I sign in), Ask before quitting, Check for updates when the app opens, and
 Install right away when I press Check for updates. The theme follows your system's light or dark setting until you
-pick one. **Reading the drives** is **Normal** (Fast works only as administrator).
+pick one. **Reading the drives** is **Normal** (Fast works only as administrator). **Settings → Claude** is empty: no key, no Ask Claude, nothing sent.
 
 Settings → **This app's folder** shows where the app is, with **Open**.
 
 ## What it writes on this computer
 
-- Its settings, saved scans and Find's search lists (`find\`), in its own settings folder (`%APPDATA%\aGoldenStorage` on Windows,
+- Its settings, saved scans, Find's search lists (`find\`) and your Claude API key if you add one, in its own settings folder (`%APPDATA%\aGoldenStorage` on Windows,
   `~/.config/aGoldenStorage` on Linux). Files you choose to save go to Documents/aGoldenStorage unless you pick
   another folder.
 - **Your files, only when you ask:** cleaning (Recycle Bin by default) and **Replace with hard links** (the ticked copies' own data is replaced).
@@ -140,8 +145,10 @@ Settings → **This app's folder** shows where the app is, with **Open**.
 
 ## What it connects to
 
-Only GitHub, and only when you press **Check for updates** (or turn on the automatic check): `api.github.com` for the
-newest version of this page's release and, when you choose to update, the file itself from GitHub.
+- **GitHub**, only when you press **Check for updates** (or turn on the automatic check): `api.github.com` for the
+  newest version of this page's release and, when you choose to update, the file itself from GitHub.
+- **Anthropic** (`api.anthropic.com`), only if you added your own Claude API key and press **Ask Claude**, then **Send to Claude**: the text shown in the pop-up, with your key. Nothing else, and never by itself.
+- A source link under Claude's answer opens in your browser only when you click it.
 
 ## Programs it starts
 

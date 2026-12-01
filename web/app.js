@@ -279,6 +279,9 @@ function drawJunk() {
       const fb = wrap.querySelector("button"); if (fb && !(f && f.open)) fb.click();
     };
     const t = el("div", "t"); t.append(el("span", null, j.name), el("small", null, j.why + (j.note ? " " + j.note : "")));
+    // how safe it is and what happens after (built in); ✨ Ask Claude when Claude is set up
+    { const x = EX.line(EX.junk(j.id), false); if (x) t.appendChild(x);
+      const ab = EX.askButton("junk", { platform: INFO.platform, name: j.name, group: j.group, why: j.why, size: fmtSize(j.size || 0), count: (j.count || 0).toLocaleString() }, wrap); if (ab) { ab.style.marginTop = "4px"; t.appendChild(ab); } }
     row.append(c, t, el("b", "sz", j.size ? fmtSize(j.size) + " · " + (j.count || 0).toLocaleString() + " file" + (j.count === 1 ? "" : "s") : "empty"));
     wrap.appendChild(row);
     if (DESK && j.size) {
@@ -410,7 +413,10 @@ function fileRow(f, onPick) {
   const c = el("input"); c.type = "checkbox"; c.dataset.p = f.p; c.dataset.s = f.s; c.onchange = onPick;
   const name = f.p.split(/[\\/]/).pop();
   const t = el("div", "t"); t.append(el("span", null, name), el("small", "mono", f.p), el("small", null, "Changed " + ago(f.m)));
-  const acts = el("div", "acts"); if (DESK) { acts.append(btn("Open", "ghost small", () => st("open", { path: f.p })), btn("Show", "ghost small", () => st("show", { path: f.p }))); } t.appendChild(acts);
+  { const x = EX.line(EX.file(f.p, f.s), true); if (x) t.appendChild(x); }       // what kind of file, how safe, what happens after
+  const acts = el("div", "acts"); if (DESK) { acts.append(btn("Open", "ghost small", () => st("open", { path: f.p })), btn("Show", "ghost small", () => st("show", { path: f.p }))); }
+  { const ab = EX.askButton("file", { platform: INFO.platform, path: f.p, size: fmtSize(f.s) }, t); if (ab) acts.appendChild(ab); }
+  t.appendChild(acts);
   const lab = el("label", "cb"); lab.appendChild(c);
   row.append(lab, t, el("b", "sz", fmtSize(f.s)));
   return row;
@@ -551,6 +557,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   chips($("bigAge"), [0, 180, 365, 730], BIG.age, (v) => (v ? "not changed in " + (v >= 365 ? v / 365 + " year" + (v > 365 ? "s" : "") : "6 months") : "any age"), (v) => { BIG.age = v; drawBigOld(); });
   $("bigGo").onclick = () => removeChecked($("c-big"), () => drawBigOld());
   $("dupLink").onclick = linkDupes;
+  try { AGC.mount($("agcBox")); } catch (e) {}
   $("dupGo").onclick = () => removeChecked($("dupList"), (g) => { for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); });
   $("dupFind").onclick = findDupes; $("dupStop").onclick = () => st("stop", { kind: "dupes" });
   $("dupNew").onclick = () => pickDupes("new"); $("dupOld").onclick = () => pickDupes("old");
@@ -586,3 +593,11 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
 })();
 // Android: back from the "access to all files" screen
 window.__stResume = async () => { if (!PHONE) return; try { INFO = Object.assign(INFO, await st("info")); $("permCard").hidden = !!INFO.allFiles; drawDrives($("drives"), INFO.drives, scanHere); } catch (e) {} };
+
+// Claude turned on or off in Settings (key saved or removed, signed in or out): the ✨ Ask Claude buttons appear or go
+// at once in Clean up's lists, without Look again or a restart
+window.addEventListener("agclaude-change", () => {
+  try { drawJunk(); } catch (e) {}
+  try { drawBigOld(); } catch (e) {}
+  try { if (typeof DUP !== "undefined" && DUP && DUP.groups) drawDupes(); } catch (e) {}
+});
