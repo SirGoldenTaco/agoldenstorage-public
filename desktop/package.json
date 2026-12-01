@@ -20,6 +20,7 @@
     "appId": "ca.sirgoldentaco.agoldenstorage.public",
     "productName": "aGoldenStorage",
     "files": [
+      "self.js",
       "single.js",
       "main.js",
       "preload.js",

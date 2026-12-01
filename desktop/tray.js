@@ -47,7 +47,7 @@ function sync(lastResort) {
 }
 
 /* ---- starting when you sign in */
-const startExe = () => LNX ? (process.env.APPIMAGE || "") : (process.env.PORTABLE_EXECUTABLE_FILE || (app.isPackaged ? process.execPath : ""));
+const startExe = () => LNX ? require("./self").appimage() : (require("./self").portable() || (app.isPackaged ? process.execPath : ""));
 const autoFile = () => { const f = startExe(); return f ? path.join(process.env.XDG_CONFIG_HOME || path.join(require("os").homedir(), ".config"), "autostart", path.basename(f).replace(/\.appimage$/i, "").replace(/[^\w.-]/g, "") + ".desktop") : ""; };
 function getStart() {
   try {

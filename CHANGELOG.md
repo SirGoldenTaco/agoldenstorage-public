@@ -2,6 +2,10 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 1.2
+
+- **Fixed:** when opened from another app (for example [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)), the app could take that app's file for its own: its Danger zone showed the wrong file, and Uninstall or a self-update could have acted on it. It now always checks and uses its own file.
+
 ## 1.1 — first public release
 
 - **First public release:** see what takes room on your drives (a map, a tree, the biggest files and every extension, like WizTree) and clean it up.

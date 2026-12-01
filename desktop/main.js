@@ -5,6 +5,9 @@
  * The window (web/index.html, the same page as the Android app) shows it all. Nothing is ever removed without the list
  * of what was chosen: junk is emptied in place, the rest goes to the Recycle Bin (or for good, if Settings says so).
  */
+// this app's own portable/AppImage settings: kept (checked) in self.js, removed from the environment so nothing it
+// starts (apps it opens, tools, games) takes this app's file for its own
+require("./self").clean();
 const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
 require("electron").app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google when the app opens
 const clipboard = require("./clip");      // the clipboard the same way on every Electron version (await it)
@@ -192,7 +195,7 @@ ipcMain.handle("update-check", async () => {
   } catch { return { ok: false, error: "network", current }; }
 });
 ipcMain.handle("update-install", async (e) => {
-  const target = process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE;
+  const target = require("./self").file();
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   try {

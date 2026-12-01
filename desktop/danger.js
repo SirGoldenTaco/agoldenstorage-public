@@ -16,7 +16,8 @@ const LNX = process.platform === "linux";
 const extra = [];
 exports.addData = (d) => { if (d && !extra.includes(d)) extra.push(d); };
 
-const exe = () => (LNX ? process.env.APPIMAGE || "" : process.env.PORTABLE_EXECUTABLE_FILE || (app.isPackaged ? process.execPath : ""));
+const self = require("./self");          // this app's own file, checked (never one inherited from the app that opened it)
+const exe = () => (LNX ? self.appimage() : self.portable() || (app.isPackaged ? process.execPath : ""));
 const dataDirs = () => [app.getPath("userData")].concat(extra).filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
 const sh = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";      // a shell string
 
@@ -43,7 +44,7 @@ const ownFolder = (file) => {          // its own install folder (%LOCALAPPDATA%
 const LIST = path.join("resources", "app-files.json");
 const safeRel = (r) => typeof r === "string" && r && !path.isAbsolute(r) && !/^[a-z]:/i.test(r) && !r.split(/[\\/]+/).some((x) => x === ".." || x === ".");
 function unzipped(file) {
-  if (LNX || !file || process.env.PORTABLE_EXECUTABLE_FILE || !app.isPackaged || ownFolder(file)) return null;
+  if (LNX || !file || self.portable() || !app.isPackaged || ownFolder(file)) return null;
   const dir = path.dirname(file), me = path.basename(file).toLowerCase();
   let m = null; try { m = JSON.parse(fs.readFileSync(path.join(dir, LIST), "utf8")); } catch {}
   if (!m || !Array.isArray(m.files) || String(m.exe || "").toLowerCase() !== me) {

@@ -52,7 +52,7 @@ exports.claim = function (app, name, opts) {
         } else {
           try { fs.unlinkSync(pidFile(app)); } catch (e) { }
           // start again from the file you opened (a portable .exe runs from a temporary copy)
-          app.relaunch({ execPath: process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE || process.execPath, args: process.argv.slice(1) });
+          app.relaunch({ execPath: require("./self").file() || process.execPath, args: process.argv.slice(1) });
         }
       } else {
         await dialog.showMessageBox({ type: "warning", title: name, message: tt("The other copy couldn't be found."), detail: tt("Close it from the system tray (right-click its icon → Quit), or end it in Task Manager, then open {1} again.", name), buttons: [tt("OK")] });
