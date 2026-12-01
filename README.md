@@ -42,6 +42,23 @@ Pick a drive (or **Scan a folder…**) and press **Scan**. Two views (the **Basi
   left out of a drive scan (Recycle Bin, System Volume Information, update leftovers); folders it can't read are counted
   at the end. To read those too, close aGoldenStorage, right-click it and choose **Run as administrator** (Windows asks
   first). The app never asks for administrator rights by itself.
+- **Room on the disk:** Allocated and **Difference** show each file's real room on the disk: compressed files (shown in
+  blue) take less than their size, sparse files only their filled parts, the smallest files none (they're kept inside
+  the drive's file table), and every other file the rest of its last cluster. After a scan, the bottom line says what
+  compression saves and how much is taken beyond the files' sizes. On Windows this comes from the app's own reader
+  (`agsread.exe`, see **Programs it starts**). **Settings → Reading the drives:** **Normal** (any user, the default)
+  or **Fast** (reads a whole NTFS drive's file table directly, like WizTree; only when the app runs as administrator,
+  otherwise the normal way).
+- **Sizes** are rounded down the way Windows' Properties shows them (352,878 bytes: 344 KB); hover one for its exact
+  bytes. **Columns:** drag a column title's right edge to make it wider or narrower (kept on this computer; double-click
+  the edge for the usual width); wide columns scroll sideways with their titles.
+
+## Find
+
+- **Every file and folder name on the drives you choose,** searched as you type (like Everything). Press **Make the list** for a drive: the app reads its names once (or a Space scan does it, if you turn on *Space scans also make the search list*, off). The lists are kept compressed in the app's own settings folder; **Keep the search lists up to date** (off) remakes them by itself. **These lists hold the full paths and names of your files:** they never leave this computer. **Reset the app** (Danger zone) deletes them with its settings folder.
+- **Search words:** exact words, `-word` to leave out, `a|b`, `*` and `?`, `ext:`, `size:`, `alloc:`, `path:`, `folder:` / `file:`, `case:`, `regex:` and more. Kind filters and sortable columns.
+- **Keys:** Ctrl+F jumps to the box; Enter opens the file, Ctrl+Enter shows it in its folder, Ctrl+C copies its path.
+- **While a list is made,** a line shows the drive, how many names so far, the time and **Stop**; then it says how it went (done, stopped, or why it failed). ✕ hides it.
 
 ## Clean up
 
@@ -50,6 +67,7 @@ Pick a drive (or **Scan a folder…**) and press **Scan**. Two views (the **Basi
 - **Leftovers:** a folder can look unused and still belong to something: a portable program, a game's saves, a program installed without an uninstall entry. Use **Look inside** first.
 - **Big & old:** an old file can still be one you need (a disk image, an installer you can't download again, a video you never backed up).
 - **Duplicates:** a program may need its own copy of a file in its own folder. Remove duplicates among your own files (pictures, videos, downloads), not inside program or game folders.
+- **Replace with hard links:** the ticked copies' own data is replaced, not sent to the Recycle Bin. A program that later changes one name changes every name. Only for files that never change.
 - **Remove for good** (off) skips the Recycle Bin: nothing can be brought back after that.
 
 **Nothing is removed without its list of files, and nothing in a list is ticked until you tick it.** Removed files go
@@ -60,9 +78,13 @@ hold); aGoldenStorage doesn't decide that.
 - **Junk:** caches and leftovers programs rebuild by themselves, each with its size: temporary files (only ones
   untouched for a day), Windows Update downloads, Delivery Optimization, crash dumps and error reports, the full memory
   dump, the thumbnail cache, graphics shader caches (NVIDIA, AMD, Intel, DirectX), Brave's, Chrome's and Edge's caches,
-  Discord's cache, Steam's download leftovers (Linux: the thumbnail cache, ~/.cache, Steam's leftovers). Ticking a place
+  Firefox's and Vivaldi's caches, Discord's, Slack's and Teams' caches, VS Code's caches, developer download caches (npm,
+  pip, Yarn), Steam's download leftovers and shader caches, Steam's and the Epic Games Launcher's web caches, NVIDIA driver
+  installer leftovers, Windows' old setup logs (Linux: the thumbnail cache, ~/.cache, npm's cache, Steam's leftovers and
+  shader caches). Ticking a place
   opens the list of every file it holds, all unticked: tick the ones to remove (**Tick all** and a search box help).
-  Windows' temporary files, Windows Update downloads, Delivery Optimization and the full memory dump need administrator
+  Windows' temporary files, Windows Update downloads, Delivery Optimization, the full memory dump, NVIDIA driver
+  installer leftovers and Windows' old setup logs need administrator
   rights (see above); without them they're listed but can't be cleaned. The Recycle Bin / Trash itself isn't on the list:
   empty it from Windows or your file manager.
 - **Leftovers:** folders left behind by things that aren't installed any more: Steam game folders, shader caches, Proton
@@ -75,23 +97,45 @@ hold); aGoldenStorage doesn't decide that.
 - **Duplicates:** files with exactly the same content (same size, then the same first 64 KB, then the same whole file),
   in a folder you choose. Only files of 1 MB or more are compared (the screen says so; **Settings → Duplicates**
   changes it, down to 100 KB). **Keep the newest** or **Keep the oldest** ticks all but one of each when you press it; it
-  never lets you remove every copy.
+  never lets you remove every copy. Hard links (one file under more than one name) aren't counted as copies: each file
+  is listed once, and one that has other names says that removing it frees nothing.
+  **Replace with hard links** (Windows and Linux, beside **Remove the chosen ones**) makes each ticked copy another name
+  of the copy kept in its group: one file on the disk under every name, every name in its place. It asks first and
+  warns: **only for files that are read and never changed** (installers, pictures, videos, music, archives): a change
+  made through one name shows under every name, and a program that saves by writing a new file splits them into copies
+  again; not for documents you edit, game saves, settings or databases. Each is checked again first (still a plain file,
+  byte for byte the same); the ticked copy's own data is replaced (not moved to the Recycle Bin / Trash) and it takes the
+  kept copy's dates. Only on the same drive as the kept copy, and on drives that can (NTFS, Linux drives).
 
 Not in aGoldenStorage: registry cleaning, removing preinstalled apps, System Restore points, Windows.old, the page file
 and the hibernation file. It doesn't touch any of those.
 
+## What works only as administrator
+
+Everything works without administrator rights. As administrator (close aGoldenStorage, right-click it and choose **Run as
+administrator**, or [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)'s **Run as administrator** switch on its card), aGoldenStorage can also:
+
+- **Fast drive reading** (Settings → Reading the drives → Fast): a whole NTFS drive's file table is read directly (a whole
+  drive in seconds).
+- **Clean** Windows' temporary files, Windows Update downloads, the Delivery Optimization cache, the full memory dump
+  (`MEMORY.DMP`), NVIDIA driver installer leftovers and Windows' old setup logs.
+- **Read the folders only administrators can open**, so Space counts them too.
+
 ## Settings
 
-Every switch starts off: Remove for good, showing leftovers used in the last 30 days, Minimize and Close to the system
+Every switch starts off: Space scans also make the search list, Keep the search lists up to date, Remove for good, showing leftovers used in the last 30 days, Minimize and Close to the system
 tray, Start with Windows (Linux: Start when I sign in), Ask before quitting, Check for updates when the app opens, and
 Install right away when I press Check for updates. The theme follows your system's light or dark setting until you
-pick one.
+pick one. **Reading the drives** is **Normal** (Fast works only as administrator).
+
+Settings → **This app's folder** shows where the app is, with **Open**.
 
 ## What it writes on this computer
 
-- Its settings and saved scans, in its own settings folder (`%APPDATA%\aGoldenStorage` on Windows,
+- Its settings, saved scans and Find's search lists (`find\`), in its own settings folder (`%APPDATA%\aGoldenStorage` on Windows,
   `~/.config/aGoldenStorage` on Linux). Files you choose to save go to Documents/aGoldenStorage unless you pick
   another folder.
+- **Your files, only when you ask:** cleaning (Recycle Bin by default) and **Replace with hard links** (the ticked copies' own data is replaced).
 - Start with Windows (only if you turn it on): one entry in the "run at sign-in" list of your Windows account.
 
 ## What it connects to
@@ -101,13 +145,15 @@ newest version of this page's release and, when you choose to update, the file i
 
 ## Programs it starts
 
-No PowerShell and no script. On Windows: `net.exe session` once (does the app run as administrator?), `reg.exe query`
+No PowerShell and no script. On Windows: `agsread.exe` for each scan (the app's own reader, inside the app, built from
+`desktop/helper/AgsRead.cs` with the C# compiler that comes with Windows: it only reads file sizes, without a window;
+with **Fast** and administrator rights it opens the drive read-only to read its file table), `net.exe session` once (does the app run as administrator?), `reg.exe query`
 (read-only, for Leftovers), both without a window, and, only when you choose to update, one visible command window
 ("Updating aGoldenStorage") that waits for the app to close, puts the new .exe in place of the old one and starts it. On Linux: `df` (the drives) and `flatpak list` (for Leftovers).
 
 ## Removing it
 
-> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete your saved scans and its settings. Plain **Uninstall** keeps them, so you get them back if you install the app again.
+> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete your saved scans, Find's search lists and its settings. Plain **Uninstall** keeps them, so you get them back if you install the app again.
 
 Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more;
 nothing happens unless you say Yes. **Reset the app** deletes its settings folder (settings and saved scans) and opens

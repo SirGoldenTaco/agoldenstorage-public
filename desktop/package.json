@@ -8,7 +8,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64 --publish never",
+    "dist": "node helper/build.js && electron-builder --win portable --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
   },
   "devDependencies": {
@@ -29,6 +29,8 @@
       "i18n-main.js",
       "clip.js",
       "scan.js",
+      "find.js",
+      "reader.js",
       "clean.js",
       "icon.png",
       "update-config.json",
@@ -46,7 +48,13 @@
           ]
         }
       ],
-      "icon": "icon.ico"
+      "icon": "icon.ico",
+      "extraResources": [
+        {
+          "from": "native/agsread.exe",
+          "to": "native/agsread.exe"
+        }
+      ]
     },
     "portable": {
       "artifactName": "aGoldenStorage.exe",

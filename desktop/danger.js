@@ -15,6 +15,10 @@ const fs = require("fs"), path = require("path"), cp = require("child_process"),
 const LNX = process.platform === "linux";
 const extra = [];
 exports.addData = (d) => { if (d && !extra.includes(d)) extra.push(d); };
+// an app can say what else its settings folder holds (shown in the Uninstall pop-up, which keeps that folder)
+const notes = []; exports.note = (t) => { if (t && !notes.includes(t)) notes.push(String(t)); };
+// an app can undo what it changed outside its own folders (e.g. a Windows setting) before Reset or Uninstall goes ahead
+const gone = []; exports.onGone = (fn) => { if (typeof fn === "function") gone.push(fn); };
 
 const self = require("./self");          // this app's own file, checked (never one inherited from the app that opened it)
 const exe = () => (LNX ? self.appimage() : self.portable() || (app.isPackaged ? process.execPath : ""));
@@ -26,9 +30,9 @@ function texts(name) {
   const W = !LNX, data = dataDirs().join("\n"), z = unzipped(exe()), file = exe() + zText(z);
   const gone = W ? t("It's also taken out of the Start menu and out of starting with Windows.") : t("It's also taken out of the app menu and out of starting when you sign in.");
   return {
-    reset: { q: t("Reset {1}?", name), d: t("Every setting goes back to how it was on the first start, and what it keeps in its settings folder (sign-ins, lists, history) is deleted:") + "\n" + data + "\n\n" + t("Files you saved with it (in Documents or the folder you picked) stay.") + " " + t("{1} closes and opens again.", name), y: t("Yes, reset it") },
-    uninstall: { q: t("Uninstall {1}?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + gone + " " + t("Its settings stay in case you install it again.") + " " + t("Files you saved with it (in Documents or the folder you picked) stay."), y: t("Yes, uninstall it") },
-    uninstallAll: { q: t("Uninstall {1} and delete its settings?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + t("Its settings folder is deleted too:") + "\n" + data + "\n\n" + gone + " " + t("Files you saved with it (in Documents or the folder you picked) stay."), y: t("Yes, uninstall and delete") },
+    reset: { q: t("Reset {1}?", name), d: t("Every setting goes back to how it was on the first start, and what it keeps in its settings folder (sign-ins, lists, history) is deleted:") + "\n" + data + "\n\n" + t("Files you saved with it (in its Files folder, or the folder you picked) stay.") + " " + t("{1} closes and opens again.", name), y: t("Yes, reset it") },
+    uninstall: { q: t("Uninstall {1}?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + gone + " " + t("Its settings stay in case you install it again.") + (notes.length ? " " + notes.join(" ") : "") + " " + t("Files you saved with it (in its Files folder, or the folder you picked) stay."), y: t("Yes, uninstall it") },
+    uninstallAll: { q: t("Uninstall {1} and delete its settings?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + t("Its settings folder is deleted too:") + "\n" + data + "\n\n" + gone + " " + t("Files you saved with it (in its Files folder, or the folder you picked) stay."), y: t("Yes, uninstall and delete") },
   };
 }
 
@@ -37,6 +41,10 @@ const ownFolder = (file) => {          // its own install folder (%LOCALAPPDATA%
   const dir = path.dirname(file), progs = path.join(process.env.LOCALAPPDATA || "", "Programs");
   return path.dirname(dir).toLowerCase() === progs.toLowerCase() && /^agolden/i.test(path.basename(dir)) ? dir : "";
 };
+// An app in the shared aGolden folder (C:\aGolden\<app>\<app>.exe, put there by aGoldenHub): its folder also holds
+// what you saved with it (Files), so it's never deleted with everything in it: after the exe goes, it's removed only if
+// it's empty (plain rmdir).
+const softFolder = (file) => { if (LNX || !file) return ""; const dir = path.dirname(file); return /^agolden$/i.test(path.basename(path.dirname(dir))) && /^agolden/i.test(path.basename(dir)) ? dir : ""; };
 // An unzipped copy (Windows): the folder its .exe sits in, when it isn't a single-file (portable) or an installed copy.
 // What it deletes comes ONLY from resources\app-files.json, written at build time by ag-afterpack.js: each file there is
 // deleted only if it still has the same name, the same size AND the same SHA-256; anything else (a file that changed, a file not on the
@@ -98,7 +106,7 @@ function cleanupNow(file) {
 }
 // What only works once it has closed (its own .exe, its settings folder while in use): ONE plain, visible command
 // window ("Removing aGoldenX…") that waits a moment, deletes those, and closes. No script file, nothing hidden.
-function afterQuit(title, delFile, dirs, restart, done, z) {
+function afterQuit(title, delFile, dirs, restart, done, z, soft) {
   if (LNX) {
     const s = "while kill -0 " + process.pid + " 2>/dev/null; do sleep 0.4; done; sleep 0.5; " + dirs.map((d) => "rm -rf " + sh(d)).join("; ") + (restart ? "; nohup " + sh(restart) + " >/dev/null 2>&1 &" : "");
     if (dirs.length || restart) cp.spawn("/bin/sh", ["-c", s], { detached: true, stdio: "ignore" }).unref();
@@ -109,6 +117,7 @@ function afterQuit(title, delFile, dirs, restart, done, z) {
   const twice = (cmd, x) => cmd + " & if exist " + q(x) + " (" + wait + " & " + cmd + ")";
   const parts = ["chcp 65001 >nul", "title " + title, "echo " + title, wait];      // 65001: accents show right in any language
   if (delFile) parts.push(twice("del /f /q " + q(delFile), delFile));
+  if (soft && !(z && !z.noList)) parts.push("rmdir " + q(soft) + " 2>nul");      // only if empty (its Files folder stays)
   for (const d of dirs) parts.push(twice("rmdir /s /q " + q(d), d));
   if (z && !z.noList) {                     // an unzipped copy: what's left of its listed files (exact paths), its list,
     const one = (f) => "del /f /q " + q(f);                    // then its folders and the folder itself, each only if empty
@@ -130,6 +139,7 @@ async function handle(v) {
   const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
   const r = await dialog.showMessageBox(w, { type: "warning", title: T.q, message: T.q, detail: T.d, buttons: [T.y, t("No")], defaultId: 1, cancelId: 1, noLink: true });
   if (r.response !== 0) return { ok: false, cancelled: true };
+  for (const f of gone) { try { await f(v); } catch {} }
   const file = exe();
   if (v === "reset") {
     try { require("./tray").unstart(); } catch {}
@@ -139,7 +149,7 @@ async function handle(v) {
     if (z && !z.noList) z.files = z.files.filter((f) => { try { fs.unlinkSync(f); return false; } catch { return true; } });   // what isn't in use goes now; the rest after it closes
     cleanupNow(file);
     afterQuit(t("Removing {1}...", name), LNX ? "" : file, (own ? [own] : []).concat(v === "uninstallAll" ? dataDirs() : []),
-      "", v === "uninstallAll" ? t("{1} is uninstalled, with its settings.", name) : t("{1} is uninstalled. Its settings are kept in case you install it again.", name), z);
+      "", v === "uninstallAll" ? t("{1} is uninstalled, with its settings.", name) : t("{1} is uninstalled. Its settings are kept in case you install it again.", name), z, own ? "" : softFolder(file));
   }
   setTimeout(() => app.exit(0), 150);      // straight out: no "close to the tray", no "ask before quitting"
   return { ok: true };

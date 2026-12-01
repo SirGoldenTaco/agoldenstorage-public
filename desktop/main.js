@@ -27,6 +27,9 @@ const os = require("os");
 const path = require("path");
 const { spawn, execFile } = require("child_process");
 const S = require("./scan"), C = require("./clean");
+let FIND = null; const F = () => FIND || (FIND = require("./find")(app));      // Find: the search lists (made on first use)
+// Settings → Danger zone → Uninstall keeps the settings folder: its pop-up says the search lists stay with it (Reset and "delete its settings" remove them)
+require("./danger").note("The search lists (Find: the names of every file on the drives you listed) are in that settings folder, so they stay too.");
 
 const APP = "aGoldenStorage";
 const RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldenstorage-public/releases/latest";
@@ -123,6 +126,15 @@ function savedScans() {
   return list.map((n) => { const f = path.join(scansDir(), n); try { const st = fs.statSync(f), m = readMeta(f) || {}; return { file: n, root: m.root || "", at: m.at || st.mtimeMs, files: m.files || 0, bytes: m.bytes || 0, size: st.size }; } catch { return null; } })
     .filter(Boolean).sort((a, b) => b.at - a.at);
 }
+/* Windows: the app's reader (reader.js), which gives the exact room each file takes on the disk (compression, sparse
+   files, tiny files kept in the file table). read "fast" (Settings, administrator only): a whole NTFS drive's file table
+   is read directly; otherwise folder by folder. null: not on Windows, or the reader isn't there (the usual reading). */
+async function readerFor(read, me, say) {
+  const R = require("./reader"); if (!WIN || !R.available()) return null;
+  const fast = read === "fast" && (await isAdmin());
+  return (r0) => R.tree(r0, { mode: fast ? "fast" : "normal", stop: () => me.stop, onProgress: say,
+    skip: R.isDrive(r0) ? ["$Recycle.Bin", "System Volume Information", "$WINDOWS.~BT", "$WINDOWS.~WS", "Recovery", "Config.Msi"] : [] });
+}
 const calls = {
   savedScans: async () => savedScans(),
   // the newest kept scan (or the one of `root`): the whole result, as the scan gave it
@@ -133,10 +145,25 @@ const calls = {
   // one kept scan (a drive or folder you don't want listed any more)
   forgetScan: async (_e, a) => { const f = path.join(scansDir(), path.basename(scanFile(String((a && a.root) || "")))); try { fs.rmSync(f, { force: true }); fs.rmSync(metaOf(f), { force: true }); } catch {} return true; },
   forgetScans: async () => { try { fs.rmSync(scansDir(), { recursive: true, force: true }); } catch {} return true; },
-  info: async () => ({ platform: WIN ? "windows" : process.platform === "darwin" ? "mac" : "linux", drives: await drives(), home: os.homedir(), admin: await isAdmin(),
+  info: async () => ({ platform: WIN ? "windows" : process.platform === "darwin" ? "mac" : "linux", drives: await drives(), home: os.homedir(), admin: await isAdmin(), exact: !WIN || require("./reader").available(),
     downloads: app.getPath("downloads"), user: os.userInfo().username }),
   drives: async () => drives(),
-  scan: (e, a) => job(e, "scan", async (me, say) => { const r = await S.scan(String(a.path || os.homedir()), { bigMB: a.bigMB || 25, stop: () => me.stop, skip: skipFor(), onProgress: say }); keepScan(r); return r; }),
+  scan: (e, a) => job(e, "scan", async (me, say) => {
+    const root = String(a.path || os.homedir());
+    // a.findList: the same reading also makes Find's search list of that drive or folder (Settings → Find)
+    // Windows: the app's reader gives the exact room each file takes (compression, sparse files, tiny files kept in the
+    // file table); a.read "fast" reads a whole NTFS drive's file table directly (administrator only), else folder by folder
+    const reader = await readerFor(a.read, me, say);
+    const r = await S.scan(root, { bigMB: a.bigMB || 25, stop: () => me.stop, skip: skipFor(), onProgress: say, reader, onFull: a.findList ? (t, exact) => F().fromTree(root, t, exact) : null });
+    keepScan(r); return r;
+  }),
+  // Find: search lists of names (on this computer only, in the settings folder), searched as you type
+  findStatus: async () => F().status(),
+  findSearch: async (_e, a) => F().search(String(a.q || ""), { kind: a.kind, sort: a.sort, desc: !!a.desc, limit: a.limit }),
+  findBuild: (e, a) => job(e, "find", async (me, say) => F().build(String(a.path), { stop: () => me.stop, skip: skipFor(), reader: await readerFor(a.read, me, (p) => say({ count: p.files, at: p.at })), onProgress: say })),
+  findForget: async (_e, a) => F().forget(String(a.root || "")),
+  findForgetAll: async () => { for (const d of F().status().drives) F().forget(d.root); return true; },
+  findWatch: async (_e, a) => { F().watch(!!a.on); return F().status(); },
   dupes: (e, a) => job(e, "dupes", (me, say) => S.duplicates(String(a.path || os.homedir()), { minMB: a.minMB || 1, stop: () => me.stop, skip: skipFor(), onProgress: say })),
   junk: (e) => job(e, "junk", () => C.junkList()),
   junkClean: (e, a) => job(e, "junkClean", () => C.junkClean((a.ids || []).map(String))),
@@ -158,6 +185,36 @@ const calls = {
     return out;
   },
   // removing: to the Recycle Bin (the default), or for good. Only full paths the page got from a scan or a list.
+  // Duplicates → Replace with hard links: each ticked copy becomes another name of the copy that's kept (same drive
+  // only). Checked first: both still plain files, the same size, byte for byte the same. A new name is made beside the
+  // ticked copy, then takes its place in one step (the ticked copy's own data is then gone, not in the Recycle Bin).
+  hardlink: async (_e, a) => {
+    const out = { done: [], failed: [], freed: 0 };
+    const same = async (x, y, n) => {          // byte for byte, 1 MB at a time
+      const fx = await fs.promises.open(x, "r"), fy = await fs.promises.open(y, "r");
+      try { const bx = Buffer.alloc(1 << 20), by = Buffer.alloc(1 << 20);
+        for (let at = 0; at < n;) { const [rx, ry] = await Promise.all([fx.read(bx, 0, bx.length, at), fy.read(by, 0, by.length, at)]);
+          if (rx.bytesRead !== ry.bytesRead || !rx.bytesRead || bx.compare(by, 0, ry.bytesRead, 0, rx.bytesRead) !== 0) return false; at += rx.bytesRead; }
+        return true; } finally { await fx.close(); await fy.close(); }
+    };
+    for (const it of (a.pairs || []).slice(0, 5000)) {
+      const p = String(it.p || ""), keep = String(it.keep || "");
+      try {
+        if (!path.isAbsolute(p) || !path.isAbsolute(keep) || path.parse(p).root === p || p === keep) throw new Error("Not allowed");
+        const sp = await fs.promises.lstat(p, { bigint: true }), sk = await fs.promises.lstat(keep, { bigint: true });
+        if (!sp.isFile() || !sk.isFile()) throw new Error("not a plain file any more");
+        if (sp.dev === sk.dev && sp.ino === sk.ino && sp.ino !== 0n) throw new Error("already the same file");
+        if (sp.dev !== sk.dev) throw new Error("on another drive than the copy that's kept (hard links stay on one drive)");
+        if (sp.size !== sk.size || !(await same(p, keep, Number(sp.size)))) throw new Error("not the same as the copy that's kept any more");
+        const tmp = path.join(path.dirname(p), "." + path.basename(p).slice(0, 60) + ".aglink-" + process.pid + "-" + Date.now().toString(36));
+        try { await fs.promises.link(keep, tmp); }
+        catch (err) { throw new Error(/EPERM|ENOTSUP|EOPNOTSUPP|EXDEV/.test(String(err.code)) ? "this drive can't keep hard links (NTFS or a Linux drive can)" : String(err.code || err.message || err)); }
+        try { await fs.promises.rename(tmp, p); } catch (err) { try { await fs.promises.unlink(tmp); } catch {} throw err; }
+        out.done.push(p); if (sp.nlink <= 1n) out.freed += Number(sp.size);
+      } catch (err) { out.failed.push({ p, e: String(err.message || err.code || err) }); }
+    }
+    return out;
+  },
   remove: async (_e, a) => {
     const out = { done: [], failed: [], freed: 0 };
     for (const p0 of (a.paths || []).slice(0, 5000)) {
@@ -186,7 +243,10 @@ ipcMain.handle("update-check", async () => {
   
   try {
     const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
-    if (!res.ok) return { ok: false, error: "http-" + res.status, current };
+    // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
+    // 60 checks an hour per network), no release right now (one being published), or a refused key
+    if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
+      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, keyed: !!token, current };
     const rel = await res.json();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
     const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);

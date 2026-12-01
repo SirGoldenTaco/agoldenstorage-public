@@ -32,6 +32,16 @@ function junkPlaces() {
       { id: "brave", group: "Browsers", name: "Brave's cache", why: "Copies of web pages and pictures Brave keeps to load them faster. Your sign-ins, history and settings stay. Close Brave first for everything to go.", paths: browser(path.join(L, "BraveSoftware", "Brave-Browser")) },
       { id: "chrome", group: "Browsers", name: "Chrome's cache", why: "The same, for Google Chrome.", paths: browser(path.join(L, "Google", "Chrome")) },
       { id: "edge", group: "Browsers", name: "Edge's cache", why: "The same, for Microsoft Edge.", paths: browser(path.join(L, "Microsoft", "Edge")) },
+      { id: "firefox", group: "Browsers", name: "Firefox's cache", why: "The same, for Firefox. Your sign-ins, history and settings stay. Close Firefox first for everything to go.", paths: [path.join(L, "Mozilla", "Firefox", "Profiles", "*", "cache2")] },
+      { id: "vivaldi", group: "Browsers", name: "Vivaldi's cache", why: "The same, for Vivaldi.", paths: browser(path.join(L, "Vivaldi")) },
+      { id: "slack", group: "Apps", name: "Slack's and Teams' caches", why: "Pictures and pages Slack and the new Teams keep to load faster. Your messages stay (they're online). Close them first for everything to go.", paths: ["Cache", "Code Cache", "GPUCache"].map((c) => path.join(R, "Slack", c)).concat([path.join(L, "Packages", "MSTeams_8wekyb3d8bbwe", "LocalCache", "Microsoft", "MSTeams", "EBWebView", "Default", "Cache")]) },
+      { id: "vscode", group: "Apps", name: "VS Code's caches", why: "What Visual Studio Code keeps to start faster. Your settings, extensions and open files stay. Close VS Code first.", paths: ["Cache", "CachedData", "Code Cache", "GPUCache"].map((c) => path.join(R, "Code", c)) },
+      { id: "devcache", group: "Apps", name: "Developer download caches", why: "Packages npm, pip and Yarn downloaded once and keep in case they're needed again; downloaded again when needed.", paths: [path.join(L, "npm-cache", "_cacache"), path.join(L, "pip", "cache"), path.join(L, "Yarn", "Cache")] },
+      { id: "steamshaders", group: "Games", name: "Steam shader caches", why: "Shaders Steam keeps for each game; rebuilt as you play (the first start of a game can be slower, and Steam may download some again).", paths: steamLibs().map((l) => path.join(l, "steamapps", "shadercache")) },
+      { id: "steamweb", group: "Games", name: "Steam's web cache", why: "Store and community pages Steam keeps to load faster. Close Steam first for everything to go.", paths: [path.join(L, "Steam", "htmlcache")] },
+      { id: "epicweb", group: "Games", name: "Epic Games Launcher's web cache", why: "Store pages the Epic Games Launcher keeps. Close the launcher first.", paths: [path.join(L, "EpicGamesLauncher", "Saved", "webcache"), path.join(L, "EpicGamesLauncher", "Saved", "webcache_4147"), path.join(L, "EpicGamesLauncher", "Saved", "webcache_4430")] },
+      { id: "nvinstall", group: "Graphics", name: "NVIDIA driver installer leftovers", why: "Driver packages NVIDIA's app downloaded and already installed.", paths: [path.join(PD, "NVIDIA Corporation", "Downloader")], admin: true, age: 24 },
+      { id: "cbslogs", group: "Windows", name: "Windows' old setup logs", why: "Logs Windows wrote while installing updates. Only ones untouched for a day.", paths: [path.join(W, "Logs", "CBS")], age: 24, admin: true },
       { id: "discord", group: "Apps", name: "Discord's cache", why: "Pictures and videos Discord keeps from chats. Close Discord first for everything to go.", paths: ["Cache", "Code Cache", "GPUCache"].map((c) => path.join(R, "discord", c)) },
       { id: "steamlogs", group: "Games", name: "Steam's download leftovers", why: "Pieces of updates Steam already finished.", paths: steamLibs().map((l) => path.join(l, "steamapps", "temp")) },
     ];
@@ -41,6 +51,8 @@ function junkPlaces() {
     { id: "thumbs", group: "System", name: "Thumbnail cache", why: "Small pictures of your files, rebuilt by itself.", paths: [path.join(C, "thumbnails")] },
     { id: "cache", group: "Apps", name: "App caches", why: "What programs keep to start or load faster (~/.cache), browsers' caches included. Programs rebuild it. Close your browser first for everything to go.", paths: [C], age: 24, keep: [path.join(C, "thumbnails")] },
     { id: "steamlogs", group: "Games", name: "Steam's download leftovers", why: "Pieces of updates Steam already finished.", paths: steamLibs().map((l) => path.join(l, "steamapps", "temp")) },
+    { id: "steamshaders", group: "Games", name: "Steam shader caches", why: "Shaders Steam keeps for each game; rebuilt as you play (the first start of a game can be slower, and Steam may download some again).", paths: steamLibs().map((l) => path.join(l, "steamapps", "shadercache")) },
+    { id: "devcache", group: "Apps", name: "Developer download caches", why: "Packages npm keeps in case they're needed again (pip's and Yarn's are under App caches); downloaded again when needed.", paths: [path.join(HOME, ".npm", "_cacache")] },
   ];
 }
 // "a\\*\\b" -> every matching folder

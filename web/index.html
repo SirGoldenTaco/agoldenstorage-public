@@ -33,7 +33,7 @@
   .wzviews .wztool{border:1px solid var(--line)!important;color:var(--text)!important;font-weight:500!important}
   .wzshown{max-height:70vh;overflow:auto;min-width:240px}.wzmhead{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);padding:8px 10px 2px}
   .wzmchk{display:flex;gap:8px;align-items:center;padding:4px 10px;font-size:13px;cursor:pointer}.wzmchk input{accent-color:var(--gold)}
-  #wzMsg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;line-height:1.35;word-break:break-all}
+  #wzMsg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;line-height:1.35;word-break:normal;overflow-wrap:anywhere}
   .wzviewsw{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-right:6px}.wzviewsw button{background:transparent;border:0;border-radius:0;color:var(--dim);padding:5px 10px;font-size:12.5px;font-weight:600}
   .wzviewsw button.on{background:var(--gold);color:var(--gold-ink,#1a1406)}
   .wzstatus{grid-area:s;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 4px}
@@ -42,14 +42,16 @@
   .wzviews button.on{color:var(--gold);border-color:var(--gold)}
   .wzviews input{width:220px;padding:4px 8px;font-size:12.5px;margin:0 6px}
   .wzhead{display:flex;font-size:12px;color:var(--dim);border-bottom:1px solid var(--line);background:var(--card2);flex:0 0 auto}
-  .wzh{padding:4px 6px;cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}.wzh.on{color:var(--gold)}
+  .wzh{position:relative;padding:4px 6px;cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}.wzh.on{color:var(--gold)}
+  .wzgrip{position:absolute;top:0;right:0;bottom:0;width:7px;cursor:col-resize;z-index:1}.wzgrip:hover,.wzgrip:active{background:color-mix(in srgb,var(--gold) 55%,transparent)}
+  .wzhead{overflow:hidden}
   .wzlist{flex:1;overflow:auto;position:relative;min-height:0;font-size:12.5px}
   .wzin{position:relative}
   .wzr{position:absolute;left:0;right:0;height:22px;display:flex;align-items:center;cursor:default;white-space:nowrap}
   .wzr:hover{background:rgba(255,255,255,.04)}.wzr.sel{background:color-mix(in srgb,var(--gold) 22%,transparent)}.wzr.more{color:var(--dim);font-style:italic}
   .wzr .c,.wzh{box-sizing:border-box}
   .c{padding:0 6px;overflow:hidden;text-overflow:ellipsis}
-  .nm{flex:1 1 220px;min-width:140px;display:flex;align-items:center;gap:4px}.nm .t{overflow:hidden;text-overflow:ellipsis}
+  .nm{flex:1 1 260px;min-width:200px;display:flex;align-items:center;gap:4px}.nm .t{overflow:hidden;text-overflow:ellipsis}
   .pc{flex:0 0 92px;position:relative;text-align:right}.wzr .pc i{position:absolute;left:4px;top:4px;bottom:4px;background:color-mix(in srgb,var(--gold) 40%,transparent);border-radius:2px}.wzr .pc span{position:relative}
   .nu{flex:0 0 86px;text-align:right}.dt{flex:0 0 142px}.fo{flex:1 1 240px;min-width:120px;color:var(--dim)}
   .sw{flex:0 0 22px;padding:0 4px}.wzr .sw i{display:block;width:12px;height:12px;border-radius:2px}.ex{flex:0 0 74px}.ki{flex:1 1 120px;min-width:80px}
@@ -115,6 +117,30 @@
   .wzsaved .chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden}
   .wzsaved .chip button{border:0;border-radius:0;padding:3px 9px;min-height:0}.wzsaved .chip button.x{padding:3px 7px;opacity:.7}
   .wzsaved .chip.on{border-color:var(--gold)}.wzsaved .chip.on button:first-child{background:var(--gold);color:var(--gold-ink,#1a1406)}
+  /* Find: names searched as you type (a list of every name on the drives you choose) */
+  .fdtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+  .fdtop input{flex:1 1 360px;font-size:15px;padding:10px 12px}
+  .fdkinds{display:flex;gap:4px;flex-wrap:wrap}
+  .fdkinds button{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600;padding:5px 10px;font-size:12.5px;border-radius:999px}
+  .fdkinds button.on{color:var(--gold);border-color:var(--gold)}
+  .fdlist:focus{outline:none}
+  .fdwrap{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);height:calc(100vh - 330px);min-height:240px}
+  .fdlist{flex:1;overflow:auto;position:relative;min-height:0;font-size:12.5px}
+  .fdr{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;white-space:nowrap;cursor:default}
+  .fdr:hover{background:rgba(255,255,255,.04)}.fdr.sel{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+  .fdr .c,.fdhead .wzh{box-sizing:border-box;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+  .fdr .nm,.fdhead .nm{flex:2 1 220px;min-width:140px}.fdr .fo,.fdhead .fo{flex:3 1 260px;min-width:120px}.fdr .fo{color:var(--dim);direction:rtl;text-align:left}.fdr .fo span{direction:ltr;unicode-bidi:plaintext}      /* a long path loses its start, not the folder it's in */
+  .fdr .sz,.fdhead .sz{flex:0 0 96px;text-align:right}.fdr .dt,.fdhead .dt{flex:0 0 140px}
+  .fdr .sz.less,.wzr .nu.less{color:#6fcf8a}.fdr .cmp .t,.fdr .cmp>span:last-child,.wzr .cmp .t{color:#6aa8ff}.fdr .spa>span:last-child,.wzr .spa .t{font-style:italic}      /* compressed: blue (as Windows shows it); sparse: slanted */
+  .fdr mark{background:color-mix(in srgb,var(--gold) 35%,transparent);color:inherit;border-radius:2px}
+  .fdempty{padding:22px 14px;color:var(--dim);line-height:1.5}
+  .fdjob{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 12px;margin:0 0 8px;border:1px solid var(--gold);border-radius:10px;background:color-mix(in srgb,var(--gold) 9%,transparent);font-size:13.5px}
+  .fdjob .t{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.fdjob.ok{border-color:var(--line);background:var(--card)}.fdjob.bad{border-color:#d9534f;background:color-mix(in srgb,#d9534f 10%,transparent)}
+  .fdjob .spin{width:14px;height:14px;border:2px solid var(--gold);border-right-color:transparent;border-radius:50%;animation:fdspin .8s linear infinite;flex:none}@keyframes fdspin{to{transform:rotate(360deg)}}
+  .fdbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}.fdbar .sp{flex:1}
+  .fdhelp table{border-collapse:collapse;font-size:13px}.fdhelp td{padding:3px 10px 3px 0;vertical-align:top}.fdhelp code{color:var(--gold);white-space:nowrap}
+  .fddrive{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.fddrive:last-child{border-bottom:0}
+  .fddrive .t{flex:1 1 220px}.fddrive small{display:block;color:var(--dim)}
 </style>
 <script>/* AMOLED: on a phone the dark background becomes pure black (those pixels switch off) */if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("amoled")</script><style>html.amoled{--bg:#000;--card:#0c0d10;--card2:#15171b}html.amoled,html.amoled body{background-color:#000}</style>
 <!-- aGolden UI standard: the same settings rows, section headings, inner-screen Back and Display card in every aGolden app. Same block in every app. -->
@@ -239,6 +265,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 
 <div class="tabs" id="tabs">
   <button type="button" data-tab="space" class="on">Space</button>
+  <button type="button" data-tab="find" id="tabFind">Find</button>
   <button type="button" data-tab="clean">Clean up</button>
   <button type="button" data-tab="set">Settings</button>
 </div>
@@ -292,6 +319,47 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   </div>
 </section>
 
+<section id="tab-find" hidden>
+  <div class="fdtop">
+    <input id="fdQ" type="search" placeholder="Search every file and folder name… (Ctrl+F)" spellcheck="false" autocomplete="off" aria-label="Search file and folder names">
+    <button type="button" class="ghost small" id="fdHelpBtn" title="Words the search box understands">Search words</button>
+  </div>
+  <div class="fdkinds" id="fdKinds" style="margin-bottom:8px"></div>
+  <div class="fdjob" id="fdJob" hidden></div>
+  <div class="card fdhelp" id="fdHelp" hidden>
+    <table>
+      <tr><td><code>zelda save</code></td><td>both words somewhere in the name (any order, upper or lower case)</td></tr>
+      <tr><td><code>"save data"</code></td><td>these words exactly, together</td></tr>
+      <tr><td><code>-backup</code></td><td>leave out names with this word</td></tr>
+      <tr><td><code>mp4|mkv</code></td><td>either one</td></tr>
+      <tr><td><code>*.iso</code> <code>save??.dat</code></td><td>* any letters, ? one letter (the whole name)</td></tr>
+      <tr><td><code>ext:mp4;mkv</code></td><td>these extensions</td></tr>
+      <tr><td><code>size:&gt;1gb</code> <code>size:&lt;10mb</code> <code>size:5mb-1gb</code></td><td>by size (folders: everything in them)</td></tr>
+      <tr><td><code>alloc:&gt;1gb</code></td><td>by the room it takes on the disk</td></tr>
+      <tr><td><code>saved:&gt;100mb</code> <code>waste:&gt;1mb</code></td><td>room compression saves · room taken beyond the size (the rest of the last cluster)</td></tr>
+      <tr><td><code>compressed:</code> <code>sparse:</code></td><td>only compressed files (shown in blue) · only sparse files</td></tr>
+      <tr><td><code>dm:today</code> <code>dm:week</code> <code>dm:2026-11</code></td><td>changed today, this week (7 days), in a month or year</td></tr>
+      <tr><td><code>path:steam</code></td><td>look in the whole path, not only the name</td></tr>
+      <tr><td><code>folder:</code> <code>file:</code></td><td>only folders, or only files</td></tr>
+      <tr><td><code>case:</code> <code>regex:^IMG_\d+</code></td><td>upper and lower case matter · a regular expression</td></tr>
+    </table>
+    <div class="kv dim" style="margin-top:6px">Enter opens the chosen one, Ctrl+Enter shows it in its folder, Ctrl+C copies its path. Only names are searched (nothing inside the files is read).</div>
+  </div>
+  <div class="fdwrap"><div class="wzhead fdhead" id="fdHead"></div><div class="fdlist" id="fdList"></div></div>
+  <div class="fdbar">
+    <span class="dim" id="fdStatus"></span><span class="sp"></span>
+    <button type="button" class="ghost small" id="fdOpen" disabled>Open</button>
+    <button type="button" class="ghost small" id="fdShow" disabled>Show in folder</button>
+    <button type="button" class="ghost small" id="fdCopy" disabled>Copy path</button>
+  </div>
+  <div class="card" id="fdLists">
+    <div class="sec" style="margin-top:0">Search lists</div>
+    <div class="kv dim" style="margin-bottom:4px">Find searches a list of every file and folder name on the drives below: names, sizes and dates only, kept in this app's settings folder on this computer. Making a list reads the whole drive once (a few minutes for a big one); a <b>Space</b> scan makes it too (Settings → Find).</div>
+    <div id="fdDrives"></div>
+    <div class="fdjob" id="fdJobList" hidden></div>
+  </div>
+</section>
+
 <section id="tab-clean" hidden>
   <div class="sub" id="cleanTabs">
     <button type="button" data-c="junk" class="on">Junk</button>
@@ -336,7 +404,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="bar2"><span class="dim" style="font-size:13.5px">Tick all but one of each:</span><button type="button" class="ghost small" id="dupNew">keep the newest</button><button type="button" class="ghost small" id="dupOld">keep the oldest</button></div>
       <div id="dupList" style="margin-top:8px"></div>
     </div>
-    <div class="stick"><span class="msg bad" id="dupWarn" hidden style="flex:1">Every copy of a file is ticked: keep at least one.</span><span class="grow" style="flex:1"></span><button type="button" id="dupGo" disabled>Remove the chosen ones</button></div>
+    <div class="stick"><span class="msg bad" id="dupWarn" hidden style="flex:1">Every copy of a file is ticked: keep at least one.</span><span class="grow" style="flex:1"></span><button type="button" class="ghost" id="dupLink" disabled hidden title="Each ticked copy becomes another name of the copy you keep: one copy on the disk. Only for files that are read, never changed">Replace with hard links</button><button type="button" id="dupGo" disabled>Remove the chosen ones</button></div>
   </div>
 </section>
 
@@ -347,6 +415,20 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="chips" id="oLevel"></div>
     <div class="sw"><div class="t">Saved scans<small>The last scan of each drive or folder is kept in this app's settings folder (on this computer only), so it shows right away and the <b>Scanned:</b> row at the top of Space can show it again. Forget one below, or all of them.</small></div><button type="button" class="ghost small" id="forgetScans">Forget them</button></div>
     <div id="savedList" style="margin-top:6px"></div>
+  </div>
+  <div class="card" id="readCard" hidden>
+    <div class="sec" style="margin-top:0">Reading the drives</div>
+    <div class="kv dim" style="margin-bottom:6px">Both give each file's real room on the disk (<b>On disk</b> / <b>Allocated</b>): compressed files take less than their size, sparse files only their filled parts, and the smallest files are kept inside the drive's file table (no room of their own). <b>Normal</b>: Windows lists each folder (any user). <b>Fast</b>: the app reads the NTFS file table of a whole drive directly, like WizTree (needs administrator; a folder, or a drive that isn't NTFS, is read the normal way). Fast only reads: nothing is written to the drive.</div>
+    <div class="chips" id="oRead"></div>
+    <div id="readAdmin" class="kv" style="margin-top:6px" hidden>Fast needs administrator rights: close aGoldenStorage, then right-click it and choose <b>Run as administrator</b> (Windows asks first). Until then, drives are read the normal way.</div>
+  </div>
+  <div class="card" id="fdSetCard">
+    <div class="sec" style="margin-top:0">Find</div>
+    <div class="sw"><div class="t">Space scans also make the search list<small>A scan reads every name anyway: that drive's (or folder's) list for Find is kept from the same reading.</small></div><label class="tg"><input type="checkbox" id="oFindScan"><i></i></label></div>
+    <div class="sw"><div class="t">Keep the search lists up to date while the app runs<small>The app is told what changes on the listed drives, and the lists follow. Off: a list shows the drive as it was when it was made (Find → Update the list).</small></div><label class="tg"><input type="checkbox" id="oFindWatch"><i></i></label></div>
+    <div class="kv dim" id="fdSetInfo" style="margin-top:8px"></div>
+    <div class="fdjob" id="fdJobSet" hidden></div>
+    <div class="acts" style="margin-top:6px"><button type="button" class="ghost small" id="fdForgetAll">Forget all search lists</button></div>
   </div>
   <div class="card">
     <div class="sec" style="margin-top:0">Removing</div>
@@ -362,11 +444,12 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 </section>
 
 <div id="toast" hidden></div>
-<div id="ask" hidden style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px"><div class="card" style="max-width:460px;width:100%"><div id="askT" style="font-size:15px;margin-bottom:12px;overflow-wrap:anywhere"></div><div class="row" style="justify-content:flex-end;gap:8px;display:flex;flex-wrap:wrap"><button type="button" class="ghost small" id="askNo"></button><button type="button" class="small" id="askYes"></button></div></div></div>
+<div id="ask" hidden style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px"><div class="card" style="max-width:460px;width:100%"><div id="askT" style="font-size:15px;margin-bottom:12px;overflow-wrap:anywhere;white-space:pre-line;max-height:70vh;overflow:auto"></div><div class="row" style="justify-content:flex-end;gap:8px;display:flex;flex-wrap:wrap"><button type="button" class="ghost small" id="askNo"></button><button type="button" class="small" id="askYes"></button></div></div></div>
 <script>window.APPCFG = { name: "aGoldenStorage", key: "agoldenstorage", local: true };</script>
 <script src="common.js"></script>
 <script src="space.js"></script>
 <script src="app.js"></script>
+<script src="find.js"></script>
 <!-- aGolden text size: Ctrl + / Ctrl - / Ctrl 0, Ctrl + mouse wheel, and the A− A+ buttons. Same block in every aGolden app. -->
 <style>
 .agts{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px auto 14px;padding:8px 12px;font:600 13px/1.2 system-ui,sans-serif;color:#b9ad95;width:max-content;max-width:100%;border:1px solid rgba(227,179,65,.22);border-radius:999px;background:rgba(227,179,65,.06)}

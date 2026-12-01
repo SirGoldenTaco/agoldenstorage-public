@@ -17,7 +17,7 @@ window.__stProgress = (kind, json) => { const f = progress[kind]; if (f) { try {
 let INFO = { platform: DESK ? "windows" : PHONE ? "android" : "web", drives: [], admin: false };
 const WIN = () => INFO.platform === "windows";
 const SEP = () => (WIN() ? "\\" : "/");
-const OPT = Object.assign({ forGood: false, bigMB: 25, recentToo: false, dupMB: 1, level: PHONE ? "basic" : "detailed" }, store.get("opt", {}));
+const OPT = Object.assign({ forGood: false, bigMB: 25, recentToo: false, dupMB: 1, level: PHONE ? "basic" : "detailed", findScan: false, findWatch: false, readFast: false }, store.get("opt", {}));
 /* Space view: Basic (the map of one folder at a time and its list) or Detailed (WizTree-style); both are ready after a scan */
 function applyLevel() {
   const basic = OPT.level === "basic", has = SPACE.has();
@@ -151,9 +151,10 @@ async function scanHere(p) {
   const usedB = d ? Math.max(1, d.total - d.free) : 0;
   progress.scan = (x) => { SPACE.status("Reading… " + x.files.toLocaleString() + " files, " + fmtSize(x.bytes) + (x.at ? " · " + x.at : ""), usedB ? (x.bytes / usedB) * 100 : ((x.files / 1000) % 100)); };
   try {
-    const r = jobOf(await st("scan", { path: p, bigMB: OPT.bigMB }));
+    const r = jobOf(await st("scan", { path: p, bigMB: OPT.bigMB, findList: DESK && !!OPT.findScan, read: OPT.readFast ? "fast" : "normal" }));      // Settings → Find: the same reading makes its search list
+    if (DESK && OPT.findScan && window.FINDUI) FINDUI.changed();
     showScan(r, false); if (!r.stopped) loadSaved();
-    SPACE.status((r.stopped ? "Stopped. Up to then: " : "Scan complete in " + ((Date.now() - t0) / 1000).toFixed(2) + " seconds · ") + r.files.toLocaleString() + " files in " + r.dirs.toLocaleString() + " folders, " + fmtSize(r.bytes) + (r.errors.length ? " · " + r.errors.length + " folder" + (r.errors.length > 1 ? "s" : "") + " couldn't be read" + (WIN() && !INFO.admin ? " (run as administrator to read them)" : PHONE && !INFO.root ? " (allow root to read them)" : "") : ""));
+    SPACE.status((r.stopped ? "Stopped. Up to then: " : "Scan complete in " + ((Date.now() - t0) / 1000).toFixed(2) + " seconds · ") + r.files.toLocaleString() + " files in " + r.dirs.toLocaleString() + " folders, " + fmtSize(r.bytes) + roomLine(r.room) + (r.errors.length ? " · " + r.errors.length + " folder" + (r.errors.length > 1 ? "s" : "") + " couldn't be read" + (WIN() && !INFO.admin ? " (run as administrator to read them)" : PHONE && !INFO.root ? " (allow root to read them)" : "") : ""));
     alog("scan " + r.files + " files " + fmtSize(r.bytes) + " in " + Math.round((Date.now() - t0) / 1000) + " s");
   } catch (e) { SPACE.status("The scan didn't work: " + plain(e)); }
   finally { $("scanStop").hidden = true; $("wzScan").disabled = false; progress.scan = null; }
@@ -437,10 +438,13 @@ function drawDupes() {
   for (const g of DUP.groups.slice(0, 400)) {
     const card = el("div", "dup");
     card.appendChild(el("div", "dim", g.files.length + " copies · " + fmtSize(g.s) + " each"));
-    for (const f of g.files) card.appendChild(fileRow({ p: f.p, s: g.s, m: f.m }, sumDup));
+    for (const f of g.files) { card.appendChild(fileRow({ p: f.p, s: g.s, m: f.m }, sumDup));
+      // a hard link: the same file under more names; removing this name frees nothing while another name is left
+      if (f.links > 1) card.appendChild(el("div", "dim small", "↳ This file has " + f.links + " names (hard links): removing this one frees nothing while another name is left."));
+    }
     box.appendChild(card);
   }
-  $("dupMsg").textContent = DUP.groups.length ? DUP.groups.length + " group" + (DUP.groups.length > 1 ? "s" : "") + " of same files · " + fmtSize(extra) + " could be freed by keeping one of each" + (DUP.stopped ? " (stopped early)" : "") : "No duplicates of " + dupMinLabel() + " or more. Smaller files aren't checked: change it in Settings" + (DUP.stopped ? " (stopped early)." : ".");
+  $("dupMsg").textContent = DUP.groups.length ? DUP.groups.length + " group" + (DUP.groups.length > 1 ? "s" : "") + " of same files · " + fmtSize(extra) + " could be freed by keeping one of each" + (DUP.stopped ? " (stopped early)" : "") + (DUP.linked ? " · " + DUP.linked + " hard link" + (DUP.linked > 1 ? "s" : "") + " left out (the same file under another name, not a copy)" : "") : "No duplicates of " + dupMinLabel() + " or more. Smaller files aren't checked: change it in Settings" + (DUP.stopped ? " (stopped early)." : ".");
   sumDup();
 }
 function pickDupes(keep) {          // all but one of each group: the newest or the oldest stays
@@ -458,6 +462,32 @@ function sumDup() {
   const all = [...$("dupList").children].some((card) => { const x = card.querySelectorAll("input"); return x.length && [...x].every((c) => c.checked); });
   $("dupWarn").hidden = !all;
   $("dupGo").disabled = !cs.length || all; $("dupGo").textContent = cs.length ? "Remove " + cs.length + " (" + fmtSize(s) + ")" : "Remove the chosen ones";
+  // Windows and Linux: the ticked copies can become hard links to the one kept (not on the phone)
+  $("dupLink").hidden = !DESK; $("dupLink").disabled = !cs.length || all; $("dupLink").textContent = cs.length ? "Replace " + cs.length + " with hard links" : "Replace with hard links";
+}
+/* Duplicates → Replace with hard links: each ticked copy becomes another name of a copy that stays unticked in its group
+   (on the same drive). Asked first, with what it means; only for files that are read and never changed. */
+async function linkDupes() {
+  const pairs = [];
+  for (const card of $("dupList").children) {
+    const cs = [...card.querySelectorAll("input")]; if (!cs.length) continue;
+    const keep = cs.find((c) => !c.checked); if (!keep) continue;
+    for (const c of cs) if (c.checked) pairs.push({ p: c.dataset.p, keep: keep.dataset.p });
+  }
+  if (!pairs.length) return;
+  const ok = await ask("Replace " + pairs.length + " cop" + (pairs.length > 1 ? "ies" : "y") + " with hard links?\n\n" +
+    "Each ticked copy becomes another name of the copy you keep in its group: one file on the disk, under every name.\n\n" +
+    "⚠ Only for files that are read and never changed (installers, pictures, videos, music, archives). A change made through one name shows under every name, " +
+    "and a program that saves by writing a new file splits them into copies again. Not for documents you edit, game saves, settings or databases.\n\n" +
+    "Each name keeps its place, but takes the kept copy's dates. The ticked copies' own data is replaced, not moved to the " + (WIN() ? "Recycle Bin" : "Trash") + ". " +
+    "Only on the same drive as the kept copy, and only on drives that can (NTFS, Linux drives).", "Replace with hard links", "Cancel");
+  if (!ok) return;
+  toast("Replacing with hard links…", false, 60000);
+  let r; try { r = await st("hardlink", { pairs }); } catch (e) { toast(plain(e), true); return; }
+  const n = r.done.length;
+  toast(n ? "Replaced " + n + " with hard links (" + fmtSize(r.freed) + " freed)." + (r.failed.length ? " " + r.failed.length + " weren't: " + r.failed[0].e + "." : "") : "None was replaced: " + (r.failed[0] ? r.failed[0].e : "nothing to do") + ".", !n, 9000);
+  alog("hard links: " + n + " (" + fmtSize(r.freed) + "), failed " + r.failed.length + (r.failed[0] ? " e.g. " + r.failed[0].e : ""));
+  if (n) { const g = new Set(r.done); for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); loadDrives(); }
 }
 async function removeChecked(box, after) {
   const cs = [...box.querySelectorAll("input:checked")]; if (!cs.length) return;
@@ -470,9 +500,10 @@ let tab = "space";
 function show(t) {
   tab = t;
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.tab === t);
-  for (const s of ["space", "clean", "set"]) $("tab-" + s).hidden = s !== t;
+  for (const s of ["space", "find", "clean", "set"]) $("tab-" + s).hidden = s !== t;
+  if (t === "find" && window.FINDUI) FINDUI.shown();
   if (t === "clean" && !JUNK.length && cleanTab === "junk") loadJunk();
-  if (t === "space") applyLevel(); else document.body.classList.remove("wzwide");
+  if (t === "space") applyLevel(); else document.body.classList.toggle("wzwide", t === "find" && !PHONE);      // Find gets the whole width too
   window.scrollTo(0, 0);
 }
 window.goBack = () => {                 // Android Back: up one folder in the map, then back to the first tab
@@ -482,10 +513,27 @@ window.goBack = () => {                 // Android Back: up one folder in the ma
   return false;
 };
 async function loadDrives() { try { INFO.drives = await st("drives"); drawDrives($("drives"), INFO.drives, scanHere); SPACE.setDrives(INFO.drives); } catch (e) { } }
+// after a scan: what compression saves and what small files waste (exact sizes; Windows without the reader: worked out)
+function roomLine(m) {
+  if (!m) return "";
+  const parts = [];
+  if (m.saved > 0) parts.push("compression and sparse files save " + fmtSize(m.saved));
+  if (m.waste > 0) parts.push((m.exact ? "" : "about ") + fmtSize(m.waste) + " taken beyond the files' sizes (whole clusters)");
+  if (m.links > 0) parts.push(m.links.toLocaleString() + " hard link" + (m.links > 1 ? "s" : "") + " counted once");
+  return (parts.length ? " · " + parts.join(" · ") : "") + (m.how === "fast" ? " · read from the file table" : "");
+}
 function bindSettings() {
   const sw = (id, k, after) => { $(id).checked = !!OPT[k]; $(id).onchange = () => { OPT[k] = $(id).checked; saveOpt(); if (after) after(); }; };
-  sw("oForGood", "forGood"); sw("oRecent", "recentToo", () => { ORPH = []; $("orphList").textContent = ""; $("orphMsg").textContent = "Press Look for leftovers."; });
-  const chip = (box, k, vals, fmt) => { const b = $(box); b.textContent = ""; for (const v of vals) { const x = btn(fmt(v), "", () => { OPT[k] = v; saveOpt(); chip(box, k, vals, fmt); }); x.classList.toggle("on", OPT[k] === v); b.appendChild(x); } };
+  sw("oForGood", "forGood");
+  sw("oFindScan", "findScan"); sw("oFindWatch", "findWatch", () => { if (window.FINDUI) FINDUI.watch(); }); sw("oRecent", "recentToo", () => { ORPH = []; $("orphList").textContent = ""; $("orphMsg").textContent = "Press Look for leftovers."; });
+  const chip = (box, k, vals, fmt, after) => { const b = $(box); b.textContent = ""; for (const v of vals) { const x = btn(fmt(v), "", () => { OPT[k] = v; saveOpt(); chip(box, k, vals, fmt, after); if (after) after(); }); x.classList.toggle("on", OPT[k] === v); b.appendChild(x); } };
+  // Settings → Reading the drives (Windows, once the app said what it runs on): Normal, or Fast (the NTFS file table, as administrator)
+  bindSettings.read = () => {
+    if (!(WIN() && DESK && INFO.exact)) return;
+    $("readCard").hidden = false;
+    const need = () => { $("readAdmin").hidden = !(OPT.readFast && !INFO.admin); };
+    chip("oRead", "readFast", [false, true], (v) => (v ? "Fast (administrator)" : "Normal"), need); need(); 
+  };
   chip("oBig", "bigMB", [10, 25, 100, 500], (v) => v + " MB");
   chip("oDup", "dupMB", [0.1, 1, 10, 100], (v) => (v < 1 ? v * 1000 + " KB" : v + " MB"));
 }
@@ -502,6 +550,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   chips($("bigMin"), [25, 100, 500, 1024], BIG.min, (v) => (v >= 1024 ? v / 1024 + " GB+" : v + " MB+"), (v) => { BIG.min = v; drawBigOld(); });
   chips($("bigAge"), [0, 180, 365, 730], BIG.age, (v) => (v ? "not changed in " + (v >= 365 ? v / 365 + " year" + (v > 365 ? "s" : "") : "6 months") : "any age"), (v) => { BIG.age = v; drawBigOld(); });
   $("bigGo").onclick = () => removeChecked($("c-big"), () => drawBigOld());
+  $("dupLink").onclick = linkDupes;
   $("dupGo").onclick = () => removeChecked($("dupList"), (g) => { for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); });
   $("dupFind").onclick = findDupes; $("dupStop").onclick = () => st("stop", { kind: "dupes" });
   $("dupNew").onclick = () => pickDupes("new"); $("dupOld").onclick = () => pickDupes("old");
@@ -520,6 +569,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   alog("opened" + (DESK ? " on " + (/Linux/.test(navigator.userAgent) ? "Linux" : "Windows") : ""));
   if (!DESK && !PHONE) { $("drives").appendChild(el("div", "empty", "Open this in the aGoldenStorage app.")); return; }
   try { INFO = Object.assign(INFO, await st("info")); } catch (e) { toast(plain(e), true); }
+  if (bindSettings.read) bindSettings.read();
   $("dupPath").value = INFO.home || ""; $("dupPick").hidden = !DESK; $("scanFolder").textContent = DESK ? "Scan a folder…" : "Scan a folder…";
   $("forGoodHint").textContent = PHONE ? "On Android, removing is always for good (there's no Recycle Bin for these files)." : "Off: removed files go to the " + (WIN() ? "Recycle Bin" : "Trash") + " (empty it to get the space back).";
   if (PHONE && !INFO.allFiles) { $("permCard").hidden = false; $("permGo").onclick = async () => { await st("askAllFiles"); }; }

@@ -27,11 +27,11 @@ const SPACE = (() => {
       if (n.more && n.moreA == null) n.moreA = n.more;
       a += n.moreA || 0;
       if (n.dc == null) n.dc = dc;
-      if (n.a == null || !n.a) n.a = a || n.s;
+      if (n.a == null || (!n.a && a)) n.a = a;      // 0 is a real answer (all its files kept in the file table)
       n.m = m;
     })(scan.tree, null);
     if (!scan.top) scan.top = (scan.big || []).map((b) => ({ p: b.p, s: b.s, a: b.s, m: b.m }));
-    const ex = Object.entries(scan.exts || {}).map(([e, v]) => ({ e, s: v.s, a: v.a || v.s, c: v.c }));
+    const ex = Object.entries(scan.exts || {}).map(([e, v]) => ({ e, s: v.s, a: v.a == null ? v.s : v.a, c: v.c }));
     ex.sort((x, y) => y.a - x.a);
     scan.extList = ex;
     // colours for the extensions that take the most room (WizTree-style), the rest grey
@@ -72,8 +72,10 @@ const SPACE = (() => {
     if (n === whole && drive) {
       const used = Math.max(0, drive.total - drive.free);
       add("Total space", fmtSize(drive.total)); add("Space used", fmtSize(used) + " (" + (drive.total ? ((used / drive.total) * 100).toFixed(1) : 0) + "%)"); add("Space free", fmtSize(drive.free) + " (" + (drive.total ? ((drive.free / drive.total) * 100).toFixed(1) : 0) + "%)");
+      // what the drive's own sizes say (exact: Linux, or Windows with the app's reader)
+      const m = S.room; if (m && m.saved > 0) add("Compression saves", fmtSize(m.saved)); if (m && m.waste > 0) add("Beyond the sizes", (m.exact ? "" : "about ") + fmtSize(m.waste));
     } else {
-      add("Size", fmtSize(n.s)); add("Allocated", fmtSize(n.a || n.s));
+      add("Size", fmtSize(n.s)); add("Allocated", fmtSize(allocOf(n.a, n.s))); if (n.a != null && n.a !== n.s) add("Difference", (n.a < n.s ? "−" : "+") + fmtSize(Math.abs(n.a - n.s)));
       if (isDir(n)) { add("Files", (n.f || 0).toLocaleString()); add("Folders", (n.dc || 0).toLocaleString()); }
       add("Of the whole", ((n.s / Math.max(1, whole.s)) * 100).toFixed(1) + "%");
     }
@@ -81,11 +83,11 @@ const SPACE = (() => {
 
   /* ---- the tree view: folders and files under the open folders, one row each (only the rows on screen are drawn) */
   let rows = [];
-  const TCOLS = [["name", "Folder", "nm"], ["pct", "% of Parent", "pc"], ["s", "Size", "nu"], ["a", "Allocated", "nu"], ["items", "Items", "nu"], ["f", "Files", "nu"], ["dc", "Folders", "nu"], ["m", "Modified", "dt"]];
-  const keyOf = (it, k) => (k === "name" ? (it.n || "").toLowerCase() : k === "pct" || k === "s" ? it.s : k === "a" ? it.a || it.s : k === "items" ? (isDir(it) ? items(it) : it.__more ? it.f : 1) : k === "f" ? (isDir(it) ? it.f : it.__more ? it.f : 1) : k === "dc" ? (isDir(it) ? it.dc : 0) : it.m || 0);
+  const TCOLS = [["name", "Folder", "nm"], ["pct", "% of Parent", "pc"], ["s", "Size", "nu"], ["a", "Allocated", "nu"], ["diff", "Difference", "nu"], ["items", "Items", "nu"], ["f", "Files", "nu"], ["dc", "Folders", "nu"], ["m", "Modified", "dt"]];
+  const keyOf = (it, k) => (k === "name" ? (it.n || "").toLowerCase() : k === "pct" || k === "s" ? it.s : k === "a" ? (it.a == null ? it.s : it.a) : k === "diff" ? (it.a == null ? 0 : it.a - it.s) : k === "items" ? (isDir(it) ? items(it) : it.__more ? it.f : 1) : k === "f" ? (isDir(it) ? it.f : it.__more ? it.f : 1) : k === "dc" ? (isDir(it) ? it.dc : 0) : it.m || 0);
   function kids(n) {
     const list = n.d.slice().concat(n.x);
-    if (n.more || n.moreF) list.push({ n: "[" + (n.moreF || 0).toLocaleString() + " smaller files and folders]", s: n.more || 0, a: n.moreA || n.more || 0, f: n.moreF || 0, __more: true });
+    if (n.more || n.moreF) list.push({ n: "[" + (n.moreF || 0).toLocaleString() + " smaller files and folders]", s: n.more || 0, a: n.moreA == null ? n.more || 0 : n.moreA, f: n.moreF || 0, __more: true });
     const k = sortT.k, d = sortT.d;
     list.sort((x, y) => { const a = keyOf(x, k), b = keyOf(y, k); return (a < b ? -1 : a > b ? 1 : 0) * d; });
     return list;
@@ -98,12 +100,34 @@ const SPACE = (() => {
     })(S.tree, 0, null);
   }
   const cell = (cls, text, col) => { const c = el("div", "c " + cls, text); c.dataset.col = col; return c; };
+  // a size: shown rounded down like Windows' Properties (344 KB), the exact bytes on hover
+  const sizeCell = (n, col) => { const c = cell("nu", fmtSize(n), col); c.title = Math.round(n || 0).toLocaleString() + " bytes"; return c; };
+  const allocOf = (a, s) => (a == null ? s : a);      // 0 is a real answer (kept in the file table, or a hard link's other name)
+  /* Column widths: drag a column title's right edge (kept on this device); double-click it for the usual width */
+  let colW = store.get("wzColW", {}) || {};
+  function applyColW() {
+    let css = ""; for (const [k, w] of Object.entries(colW)) if (/^[tfe]-[a-z]+$/.test(k) && w > 0) css += '#wz [data-col="' + k + '"]{flex:0 0 ' + Math.round(w) + "px!important;min-width:0!important;width:" + Math.round(w) + "px}";
+    let st = $("wzColCss"); if (!st) { st = document.createElement("style"); st.id = "wzColCss"; document.head.appendChild(st); } st.textContent = css;
+  }
+  applyColW();
+  function grip(h) {
+    const g = el("span", "wzgrip"); g.title = "Drag to resize · double-click: the usual width";
+    g.onclick = (e) => e.stopPropagation();
+    g.ondblclick = (e) => { e.stopPropagation(); delete colW[h.dataset.col]; store.set("wzColW", colW); applyColW(); };
+    g.onpointerdown = (e) => {
+      e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId);
+      const x0 = e.clientX, w0 = h.getBoundingClientRect().width, k = h.dataset.col;
+      g.onpointermove = (ev) => { colW[k] = Math.max(36, Math.min(900, w0 + ev.clientX - x0)); applyColW(); };
+      g.onpointerup = () => { g.onpointermove = g.onpointerup = null; store.set("wzColW", colW); };
+    };
+    h.appendChild(g);
+  }
   function head(box, cols, sort, onSort, pre) {
     box.textContent = "";
     for (const [k, label, cls] of cols) {
       const h = el("div", "wzh " + cls + (sort.k === k ? " on" : ""), label + (sort.k === k ? (sort.d < 0 ? " ▾" : " ▴") : "")); h.dataset.col = pre + k;
       h.onclick = () => { if (sort.k === k) sort.d = -sort.d; else { sort.k = k; sort.d = k === "name" || k === "e" || k === "kind" || k === "dir" ? 1 : -1; } onSort(); };
-      box.appendChild(h);
+      grip(h); box.appendChild(h);
     }
   }
   function drawTree() {
@@ -113,14 +137,15 @@ const SPACE = (() => {
   }
   function treeRow(r) {
     const n = r.n, p = r.par, row = el("div", "wzr" + (n === sel ? " sel" : "") + (n.__more ? " more" : ""));
-    const name = el("div", "c nm"); name.style.paddingLeft = 4 + r.depth * 16 + "px";
+    const name = el("div", "c nm"); name.dataset.col = "t-name"; name.style.paddingLeft = 4 + r.depth * 16 + "px";
     const tg = el("span", "tg", isDir(n) && (n.d.length || n.x.length || n.more) ? (open.has(n) ? "−" : "+") : "");
     tg.onclick = (e) => { e.stopPropagation(); toggle(n); };
     const ic = el("i", "ic " + (isDir(n) ? "dir" : n.__more ? "mo" : "fi")); if (!isDir(n) && !n.__more) ic.style.background = colorOf(n.n);
     name.append(tg, ic, el("span", "t", r.depth === 0 ? String(n.n) : n.n));
     const pc = cell("pc", null, "t-pct"); const pct = p ? (n.s / Math.max(1, p.s)) * 100 : 100; const bar = el("i"); bar.style.width = Math.min(100, pct) + "%"; pc.append(bar, el("span", null, pct.toFixed(1) + " %"));
     name.dataset.col = "t-name";
-    row.append(name, pc, cell("nu", fmtSize(n.s), "t-s"), cell("nu", fmtSize(n.a || n.s), "t-a"),
+    if (n.c & 2) name.classList.add("cmp"); if (n.c & 4) name.classList.add("spa");
+    row.append(name, pc, sizeCell(n.s, "t-s"), sizeCell(allocOf(n.a, n.s), "t-a"), diffCell(n.s, n.a, n.c, "t-diff"),
       cell("nu", isDir(n) ? items(n).toLocaleString() : n.__more ? (n.f || 0).toLocaleString() : "1", "t-items"), cell("nu", isDir(n) ? (n.f || 0).toLocaleString() : n.__more ? (n.f || 0).toLocaleString() : "1", "t-f"),
       cell("nu", isDir(n) ? (n.dc || 0).toLocaleString() : "", "t-dc"), cell("dt", when(n.m), "t-m"));
     row.onclick = () => select(n, false);
@@ -128,11 +153,20 @@ const SPACE = (() => {
     row.oncontextmenu = (e) => { e.preventDefault(); select(n, false); menu(e.clientX, e.clientY, n); };
     return row;
   }
+  // Difference: the room on the disk minus the size. Below zero (green): compression or a sparse file saves that much;
+  // above: the rest of the last cluster each file takes whole (many small files add up)
+  function diffCell(s, a, c, col) {
+    if (c & 16) { const x = cell("nu", "link", col); x.title = "Another name of a file already counted (hard link): its room on the disk is counted once, at its other name"; return x; }
+    const d = a == null ? 0 : a - s, x = cell("nu" + (d < 0 ? " less" : ""), d ? (d < 0 ? "−" : "+") + fmtSize(Math.abs(d)) : "", col);
+    if (d) x.title = d < 0 ? "Takes " + fmtSize(-d) + " less than its size" + (c & 2 ? " (compressed)" : c & 4 ? " (sparse)" : "") : "Takes " + fmtSize(d) + " more than its size" + (c & 8 ? "" : " (whole clusters)");
+    return x;
+  }
   function toggle(n) { if (open.has(n)) open.delete(n); else open.add(n); flatten(); drawTree(); }
   // a scrolling list that only draws the rows on screen (a drive can have hundreds of thousands)
   function paintRows(box, count, make) {
     let inner = box.firstChild;
-    if (!inner || !inner.classList || !inner.classList.contains("wzin")) { box.textContent = ""; inner = el("div", "wzin"); box.appendChild(inner); box.onscroll = () => paintRows(box, box.__count, box.__make); }
+    if (!inner || !inner.classList || !inner.classList.contains("wzin")) { box.textContent = ""; inner = el("div", "wzin"); box.appendChild(inner); box.onscroll = () => { const hd = box.previousElementSibling; if (hd && hd.classList.contains("wzhead")) hd.scrollLeft = box.scrollLeft; paintRows(box, box.__count, box.__make); }; }
+    { const hd = box.previousElementSibling; if (hd && hd.classList.contains("wzhead")) { inner.style.minWidth = hd.scrollWidth + "px"; hd.scrollLeft = box.scrollLeft; } }     // wide columns: the list scrolls sideways with its titles
     box.__count = count; box.__make = make;
     inner.style.height = count * ROW + "px";
     const top = box.scrollTop, h = box.clientHeight || 400, a = Math.max(0, Math.floor(top / ROW) - 5), b = Math.min(count, Math.ceil((top + h) / ROW) + 5);
@@ -150,20 +184,20 @@ const SPACE = (() => {
   }
 
   /* ---- the file view: the biggest files of all */
-  const FCOLS = [["name", "File name", "nm"], ["dir", "Folder", "fo"], ["s", "Size", "nu"], ["a", "Allocated", "nu"], ["m", "Modified", "dt"]];
+  const FCOLS = [["name", "File name", "nm"], ["dir", "Folder", "fo"], ["s", "Size", "nu"], ["a", "Allocated", "nu"], ["diff", "Difference", "nu"], ["m", "Modified", "dt"]];
   let fileRows = [];
   function wild(q) { if (!q) return null; const esc = q.toLowerCase().split(/\s+/).filter(Boolean).map((w) => new RegExp(w.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, "."))); return (s) => esc.every((r) => r.test(s)); }
   function drawFiles() {
     const t = wild(filter), base = (p) => p.split(/[\\/]/).pop(), dir = (p) => p.slice(0, Math.max(0, p.length - base(p).length - 1));
     fileRows = (S.top || []).filter((f) => (!extSel || extOf(f.p) === extSel) && (!t || t(f.p.toLowerCase())));
-    const k = sortF.k, d = sortF.d, kv = (f) => (k === "name" ? base(f.p).toLowerCase() : k === "dir" ? dir(f.p).toLowerCase() : k === "a" ? f.a || f.s : k === "m" ? f.m || 0 : f.s);
+    const k = sortF.k, d = sortF.d, kv = (f) => (k === "name" ? base(f.p).toLowerCase() : k === "dir" ? dir(f.p).toLowerCase() : k === "a" ? (f.a == null ? f.s : f.a) : k === "diff" ? (f.a == null ? 0 : f.a - f.s) : k === "m" ? f.m || 0 : f.s);
     fileRows.sort((x, y) => { const a = kv(x), b = kv(y); return (a < b ? -1 : a > b ? 1 : 0) * d; });
     $("wzCount").textContent = fileRows.length.toLocaleString() + " of the " + (S.top || []).length.toLocaleString() + " biggest files" + (extSel ? " · " + extSel : "");
     paintRows($("wzTree"), fileRows.length, (i) => {
       const f = fileRows[i], row = el("div", "wzr");
-      const name = el("div", "c nm"); const ic = el("i", "ic fi"); ic.style.background = colorOf(f.p); name.append(ic, el("span", "t", base(f.p)));
-      name.dataset.col = "f-name";
-      row.append(name, cell("fo", dir(f.p), "f-dir"), cell("nu", fmtSize(f.s), "f-s"), cell("nu", fmtSize(f.a || f.s), "f-a"), cell("dt", when(f.m), "f-m"));
+      const name = el("div", "c nm"); name.dataset.col = "f-name"; const ic = el("i", "ic fi"); ic.style.background = colorOf(f.p); name.append(ic, el("span", "t", base(f.p)));
+      name.dataset.col = "f-name"; if (f.c & 2) name.classList.add("cmp"); if (f.c & 4) name.classList.add("spa");
+      row.append(name, cell("fo", dir(f.p), "f-dir"), sizeCell(f.s, "f-s"), sizeCell(allocOf(f.a, f.s), "f-a"), diffCell(f.s, f.a, f.c, "f-diff"), cell("dt", when(f.m), "f-m"));
       row.title = f.p;
       row.ondblclick = () => { if (!mapView_ro()) st("open", { path: f.p }); };
       row.oncontextmenu = (e) => { e.preventDefault(); menu(e.clientX, e.clientY, { n: base(f.p), s: f.s, a: f.a, m: f.m, __path: f.p }); };
@@ -181,12 +215,12 @@ const SPACE = (() => {
     head($("wzExtHead"), ECOLS, sortE, drawExts, "e-");
     const k = sortE.k, d = sortE.d, kv = (x) => (k === "e" ? x.e : k === "kind" ? kindName(x.e) : k === "n" ? x.c : k === "s" ? x.s : x.a);
     const list = S.extList.slice().sort((x, y) => { const a = kv(x), b = kv(y); return (a < b ? -1 : a > b ? 1 : 0) * d; });
-    const whole = Math.max(1, S.tree.a || S.tree.s);
+    const whole = Math.max(1, S.tree.a == null ? S.tree.s : S.tree.a);
     paintRows($("wzExt"), list.length, (i) => {
       const x = list[i], row = el("div", "wzr" + (extSel === x.e ? " sel" : ""));
       const sw = cell("sw", null, "e-c"); const q = el("i"); q.style.background = S.color[x.e] || "#5b5f66"; sw.appendChild(q);
       const pc = cell("pc", null, "e-pct"); const pct = (x.a / whole) * 100; const bar = el("i"); bar.style.width = Math.min(100, pct) + "%"; pc.append(bar, el("span", null, pct.toFixed(1) + " %"));
-      row.append(sw, cell("ex", x.e, "e-e"), cell("ki", kindName(x.e), "e-kind"), pc, cell("nu", fmtSize(x.s), "e-s"), cell("nu", fmtSize(x.a), "e-a"), cell("nu", x.c.toLocaleString(), "e-n"));
+      row.append(sw, cell("ex", x.e, "e-e"), cell("ki", kindName(x.e), "e-kind"), pc, sizeCell(x.s, "e-s"), sizeCell(x.a, "e-a"), cell("nu", x.c.toLocaleString(), "e-n"));
       row.onclick = () => { extSel = extSel === x.e ? "" : x.e; drawExts(); paintMap(); if (view === "files") drawFiles(); $("wzExtNote").textContent = extSel ? "Lit up in the map: " + extSel + " (click it again to clear)" : ""; };
       return row;
     });
@@ -266,7 +300,7 @@ const SPACE = (() => {
       const gone = await removePaths([p], "“" + n.n + "” (" + fmtSize(n.s) + ")");
       if (!gone.length) return;
       const par = parent.get(n);
-      if (par) { if (isDir(n)) par.d = par.d.filter((c) => c !== n); else par.x = par.x.filter((c) => c !== n); let c = par; while (c) { c.s -= n.s; c.a -= n.a || n.s; c = parent.get(c); } }
+      if (par) { if (isDir(n)) par.d = par.d.filter((c) => c !== n); else par.x = par.x.filter((c) => c !== n); let c = par; while (c) { c.s -= n.s; c.a -= n.a == null ? n.s : n.a; c = parent.get(c); } }
       if (S.top) S.top = S.top.filter((f) => f.p !== p && !f.p.startsWith(p + (WIN() ? "\\" : "/")));
       if (sel === n) sel = par || null; if (mapRoot === n) mapRoot = par || S.tree;
       flatten(); layout(); drawTree(); paintMap(); selInfo();
@@ -301,8 +335,8 @@ const SPACE = (() => {
   /* ---- what's shown: columns of each list, and the parts of the page (kept on this device) */
   const SHOWABLE = {
     "Parts of the page": [["p-ext", "Extensions (right)"], ["p-map", "Map (bottom)"], ["p-sel", "Selection details (top)"], ["p-status", "Path under the mouse (bottom line)"]],
-    "Tree view columns": [["t-pct", "% of Parent"], ["t-s", "Size"], ["t-a", "Allocated"], ["t-items", "Items"], ["t-f", "Files"], ["t-dc", "Folders"], ["t-m", "Modified"]],
-    "File view columns": [["f-dir", "Folder"], ["f-s", "Size"], ["f-a", "Allocated"], ["f-m", "Modified"]],
+    "Tree view columns": [["t-pct", "% of Parent"], ["t-s", "Size"], ["t-a", "Allocated"], ["t-diff", "Difference"], ["t-items", "Items"], ["t-f", "Files"], ["t-dc", "Folders"], ["t-m", "Modified"]],
+    "File view columns": [["f-dir", "Folder"], ["f-s", "Size"], ["f-a", "Allocated"], ["f-diff", "Difference"], ["f-m", "Modified"]],
     "Extension columns": [["e-kind", "File type"], ["e-pct", "Percent"], ["e-s", "Size"], ["e-a", "Allocated"], ["e-n", "Files"]],
   };
   let hiddenCols = new Set(store.get("wzHidden", []) || []);

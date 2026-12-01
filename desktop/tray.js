@@ -91,9 +91,18 @@ const FOLDER = {
   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${FOLDER_T}</b><small data-f="path" style="word-break:break-all"></small><small data-f="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div></div>`,
 };
 FOLDER.toggle = FOLDER.row = FOLDER.bilingual = FOLDER.tax = FOLDER.plain;
+/* "This app's folder": where the app itself is installed, with Open (only for a built copy on Windows / Linux) */
+const APPDIR_T = "This app's folder", APPDIR_BTN = `<button type="button" class="ghost small" data-d="open">Open</button>`;
+const APPDIR = {
+  plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${APPDIR_T}</div><div data-d="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+  card: `<div class="card"><b>${APPDIR_T}</b><div data-d="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+  sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${APPDIR_T}<small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+  swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${APPDIR_T}</b><small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+};
+APPDIR.toggle = APPDIR.row = APPDIR.bilingual = APPDIR.tax = APPDIR.plain;
 // Runs in the app's page: puts the switch into its settings, and puts it back if the page redraws them.
 function pageScript(ui) {
-  return "(" + function (html, spots, folderHtml, noStart, noAsk) {
+  return "(" + function (html, spots, folderHtml, noStart, noAsk, appdirHtml) {
     if (!window.trayOpt || window.__trayUi) return; window.__trayUi = 1;
     var state = { min: false, close: false, start: false, ask: false };
     // every copy of the switches on the page shows what's really set (a page that redraws its Settings gets a new copy)
@@ -128,26 +137,47 @@ function pageScript(ui) {
       paint(); var spot = document.getElementById("agFolderSpot");      // an app can give it its own place (e.g. under a Saving heading)
       if (spot) spot.appendChild(d); else t.insertAdjacentElement("afterend", d);
     }
+    var appdir = "";            // where this app is installed (a built copy), shown under the switches with Open
+    function appdirRow() {
+      if (!appdir || document.getElementById("agAppDirRow")) return;
+      var t = document.getElementById("agFolderRow") || document.getElementById("trayRow"); if (!t) return;
+      var d = document.createElement("div"); d.id = "agAppDirRow"; d.style.display = "contents"; d.innerHTML = appdirHtml;
+      d.querySelector('[data-d="path"]').textContent = appdir;
+      d.querySelector('[data-d="open"]').onclick = function () { window.trayOpt({ __x: "appdir", v: "open" }); };
+      t.insertAdjacentElement("afterend", d);
+    }
     function place() {
-      if (document.getElementById("trayRow")) return folderRow();
+      if (document.getElementById("trayRow")) { folderRow(); return appdirRow(); }
       for (var i = 0; i < spots.length; i++) {
         var a = document.querySelector(spots[i][0]); if (!a) continue;
         var how = spots[i][1], r = make();
         if (how === "append") a.appendChild(r);
         else if (how.indexOf("after:") === 0) { var p = a.closest(how.slice(6)); (p || a).insertAdjacentElement("afterend", r); }
         else a.insertAdjacentElement("afterend", r);
-        return folderRow();
+        folderRow(); return appdirRow();
       }
     }
     window.trayOpt().then(function (v) { state = v; place(); new MutationObserver(place).observe(document.body, { childList: true, subtree: true }); });
-    window.trayOpt({ __x: "folder", v: "get" }).then(function (r) { if (r && r.dir) { folder = r; folderRow(); } }, function () {});
-  } + ")(" + JSON.stringify(ROW[ui.row] || ROW.plain) + "," + JSON.stringify(ui.spots) + "," + JSON.stringify(FOLDER[ui.row] || FOLDER.plain) + "," + JSON.stringify(noStart || !startExe()) + "," + JSON.stringify(noAsk) + ")";
+    window.trayOpt({ __x: "folder", v: "get" }).then(function (r) { if (r && r.dir) { folder = r; var a = document.getElementById("agAppDirRow"); if (a) a.remove(); folderRow(); appdirRow(); } }, function () {});
+    window.trayOpt({ __x: "appdir", v: "get" }).then(function (r) { if (r && r.dir) { appdir = r.dir; appdirRow(); } }, function () {});
+  } + ")(" + JSON.stringify(ROW[ui.row] || ROW.plain) + "," + JSON.stringify(ui.spots) + "," + JSON.stringify(FOLDER[ui.row] || FOLDER.plain) + "," + JSON.stringify(noStart || !startExe()) + "," + JSON.stringify(noAsk) + "," + JSON.stringify(APPDIR[ui.row] || APPDIR.plain) + ")";
 }
 
 /* Other shared files add their own requests on this same channel (so no app's preload has to change):
  * extend("folder", async (value, sender) => answer) answers window.trayOpt({ __x: "folder", v: value }). */
 const EXT = {};
 exports.extend = (key, fn) => { EXT[key] = fn; };
+// the folder this copy of the app is installed in (its .exe / AppImage), for "This app's folder"; none while it isn't built
+function appDir() {
+  try { if (!app.isPackaged || (process.platform !== "win32" && process.platform !== "linux")) return "";
+    const self = require("./self"), f = (process.platform === "linux" ? self.appimage() : self.portable()) || process.execPath;
+    return f ? path.dirname(f) : ""; } catch { return ""; }
+}
+EXT.appdir = async (v) => {
+  const d = appDir(); if (!d) return { dir: "" };
+  if (v === "open") { try { await require("electron").shell.openPath(d); } catch {} }
+  return { dir: d };
+};
 let wired = false;
 /* attach(window, { name, tray: () => the app's own tray icon or null, ui: { row, spots: [[selector, "append" | "after" | "after:<closest>"]] } }) */
 /* Where the window was: reopening the app puts it back on the same monitor, at the same place and size (and maximized
