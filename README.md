@@ -3,6 +3,8 @@
 What takes room on your drives, and cleaning it up. For Windows and Linux. Everything stays on your computer: nothing
 is sent anywhere.
 
+> ⚠️ **Removing files can't always be undone, and removing the wrong one can break a program or lose your data.** aGoldenStorage never ticks anything for you and sends removed files to the Recycle Bin by default, but you decide what goes. Look at what you tick, and keep a backup of anything important before a big clean-up.
+
 ## Preview
 
 <table>
@@ -36,6 +38,13 @@ Pick a drive (or **Scan a folder…**) and press **Scan**. Two views (the **Basi
   first). The app never asks for administrator rights by itself.
 
 ## Clean up
+
+**Be careful here.** Each kind has its own risk, for example:
+- **Junk:** programs rebuild these by themselves, but the first start after a clean-up can be slower (caches, shader caches), and some programs or websites may sign you out.
+- **Leftovers:** a folder can look unused and still belong to something: a portable program, a game's saves, a program installed without an uninstall entry. Use **Look inside** first.
+- **Big & old:** an old file can still be one you need (a disk image, an installer you can't download again, a video you never backed up).
+- **Duplicates:** a program may need its own copy of a file in its own folder. Remove duplicates among your own files (pictures, videos, downloads), not inside program or game folders.
+- **Remove for good** (off) skips the Recycle Bin: nothing can be brought back after that.
 
 **Nothing is removed without its list of files, and nothing in a list is ticked until you tick it.** Removed files go
 to the Recycle Bin (Linux: the Trash), unless you turn on **Settings → Remove for good** (off). Windows itself deletes
@@ -91,6 +100,8 @@ No PowerShell and no script. On Windows: `net.exe session` once (does the app ru
 ("Updating aGoldenStorage") that waits for the app to close, puts the new .exe in place of the old one and starts it. On Linux: `df` (the drives) and `flatpak list` (for Leftovers).
 
 ## Removing it
+
+> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete your saved scans and its settings. Plain **Uninstall** keeps them, so you get them back if you install the app again.
 
 Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more;
 nothing happens unless you say Yes. **Reset the app** deletes its settings folder (settings and saved scans) and opens
