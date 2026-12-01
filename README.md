@@ -5,6 +5,12 @@ is sent anywhere.
 
 > ⚠️ **Removing files can't always be undone, and removing the wrong one can break a program or lose your data.** aGoldenStorage never ticks anything for you and sends removed files to the Recycle Bin by default, but you decide what goes. Look at what you tick, and keep a backup of anything important before a big clean-up.
 
+## Thanks to
+
+- **B.K** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): testing and ideas.
+- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): testing and ideas.
+- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): testing and ideas.
+
 ## Preview
 
 <table>
