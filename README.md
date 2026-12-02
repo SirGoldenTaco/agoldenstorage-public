@@ -16,7 +16,7 @@ is sent anywhere.
 ## Preview
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/screenshots/storage-clean-light.png"><img src="docs/screenshots/storage-clean-light.png" width="420" alt="Clean up → Big & old (nothing ticked)"></a><br><b>Clean up → Big & old (nothing ticked)</b></td><td align="center" valign="top"><a href="docs/screenshots/storage-settings-dark.png"><img src="docs/screenshots/storage-settings-dark.png" width="420" alt="Settings (everything off)"></a><br><b>Settings (everything off)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/storage-cleanup-dark.png"><img src="docs/screenshots/storage-cleanup-dark.png" width="420" alt="Clean up → Junk (nothing ticked)"></a><br><b>Clean up → Junk (nothing ticked)</b></td><td align="center" valign="top"><a href="docs/screenshots/storage-settings-dark.png"><img src="docs/screenshots/storage-settings-dark.png" width="420" alt="Settings (everything off)"></a><br><b>Settings (everything off)</b></td></tr>
 <tr><td align="center" valign="top"><a href="docs/screenshots/storage-space-dark.png"><img src="docs/screenshots/storage-space-dark.png" width="420" alt="Space (Detailed, a made-up folder)"></a><br><b>Space (Detailed, a made-up folder)</b></td></tr>
 </table>
 
@@ -112,6 +112,16 @@ hold); aGoldenStorage doesn't decide that.
   again; not for documents you edit, game saves, settings or databases. Each is checked again first (still a plain file,
   byte for byte the same); the ticked copy's own data is replaced (not moved to the Recycle Bin / Trash) and it takes the
   kept copy's dates. Only on the same drive as the kept copy, and on drives that can (NTFS, Linux drives).
+  **✦ Recommend hard links** ticks the copies that are good for this and writes why on every group. Recommended: groups
+  where every copy is a file that is only read (videos, pictures, music, archives, installers, disc images, PDFs and
+  e-books, fonts) and on the same drive. Left alone, with the reason shown: anything in a Windows or program folder, game
+  and program data (an update can change it in place, which would change every copy), copies on different drives, and
+  anything that may be edited. It keeps the copy that already has the most names, then the oldest. It only ticks:
+  nothing is replaced until you press **Replace with hard links** and say yes.
+- **Hide** (Leftovers, Big & old, Duplicates): **Hide** on a row leaves it out of the lists from now on, and **Hide
+  all: Safe / Usually safe / Careful / Don't unless you know** leaves out every file with that label (press again to
+  show them). **Hidden (n)** lists what you hid one by one, with a search, **Show again** and **Show all again**. Nothing
+  is hidden until you do it, and hiding changes nothing on the disk.
 
 Not in aGoldenStorage: registry cleaning, removing preinstalled apps, System Restore points, Windows.old, the page file
 and the hibernation file. It doesn't touch any of those.
@@ -156,7 +166,7 @@ Settings → **This app's folder** shows where the app is, with **Open**.
 
 ## What it writes on this computer
 
-- Its settings, saved scans, Find's search lists (`find\`) and your Claude API key if you add one (encrypted), in its `Settings` folder
+- Its settings (with the list of files and folders you chose to hide in Clean up: their full paths, kept only here and sent nowhere, not even with **Ask Claude**), saved scans, Find's search lists (`find\`) and your Claude API key if you add one (encrypted), in its `Settings` folder
   (`C:\Users\<you>\aGolden\aGoldenStorage\Settings`, Linux `~/aGolden/aGoldenStorage/Settings`). Files you choose to save go to
   `C:\Users\<you>\aGolden\aGoldenStorage\Files` (Linux `~/aGolden/aGoldenStorage/Files`) unless you pick another folder.
 - **Your files, only when you ask:** cleaning (Recycle Bin by default) and **Replace with hard links** (the ticked copies' own data is replaced).
@@ -209,6 +219,8 @@ in-app pop-up says so first, with what it does: while an update installs (**Upda
 **Install right away when I press Check for updates**: Windows' own command prompt waits for the app to close, puts the
 new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
 in the Danger zone (it finishes the job once the app has closed).
+
+The **Quit …?** question (shown when **Ask before quitting** is on) has a **Don't ask again** box: ticking it and pressing **Quit** turns **Ask before quitting** off, and Settings turns it back on. No other pop-up has such a box; the Danger zone and anything that moves or deletes files ask every time.
 
 ## Checking it yourself
 

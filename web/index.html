@@ -83,6 +83,13 @@
   .tg input:checked+i::after{transform:translateX(20px);background:var(--gold)}
   .sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:16px 2px 6px}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .dup .rec{font-size:12.5px;margin:4px 0 2px;padding:5px 9px;border-radius:8px;border:1px solid var(--line);color:var(--dim)}.dup .rec.yes{border-color:var(--gold);color:var(--gold)}
+  .hidbar{margin-top:8px}.hidbar .hl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13.5px}.hidbar .hl>span{color:var(--dim)}
+  .hidbar .hl button{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;padding:5px 10px;font-size:13px;border-radius:999px}
+  .hidbar .hl button.on{border-color:var(--gold);color:var(--gold)}
+  .hidbar .hbox{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-height:260px;overflow:auto}
+  .hidbar .hrow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}.hidbar .hrow:last-child{border-bottom:0}
+  .hidbar .hrow span{flex:1;min-width:0;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:12px}
   .chips button{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;padding:6px 11px;font-size:13.5px;border-radius:999px}
   .chips button.on{border-color:var(--gold);color:var(--gold)}
   #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;max-width:92vw;background:var(--card,#1e2127);border:1px solid var(--gold);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
@@ -384,6 +391,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     <div class="card">
       <div class="kv dim" style="margin-bottom:8px">Folders left behind by programs and games that aren't installed any more (and app data of removed apps on Android). Some can hold settings or saves: look inside first.</div>
       <div class="row" style="display:flex;gap:8px"><input type="search" id="orphQ" placeholder="Search the leftovers" style="flex:1"><button type="button" id="orphFind">Look for leftovers</button></div>
+      <div class="hidbar" id="hidOrph"></div>
       <div id="orphList" style="margin-top:8px"></div>
     </div>
     <div class="stick"><span class="msg" id="orphMsg" style="flex:1">Press Look for leftovers.</span><button type="button" id="orphGo" disabled>Remove the chosen ones</button></div>
@@ -393,6 +401,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="sec" style="margin-top:0">Big files</div>
       <div class="chips" id="bigMin"></div>
       <div class="chips" id="bigAge" style="margin-top:6px"></div>
+      <div class="hidbar" id="hidBig"></div>
       <div class="msg" id="bigMsg" style="margin-top:8px"></div>
       <div id="bigList"></div>
       <div class="sec" id="oldDlHead" hidden>Old installers and archives in Downloads (30 days and older)</div>
@@ -406,7 +415,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       <div class="kv dim" id="dupMin" style="margin-bottom:8px;font-size:13px"></div>
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="dupPath" placeholder="Folder" style="flex:1;min-width:200px" spellcheck="false"><button type="button" class="ghost" id="dupPick">Choose…</button><button type="button" id="dupFind">Find duplicates</button><button type="button" class="ghost" id="dupStop" hidden>Stop</button></div>
       <div class="msg" id="dupMsg" style="margin-top:8px"></div>
-      <div class="bar2"><span class="dim" style="font-size:13.5px">Tick all but one of each:</span><button type="button" class="ghost small" id="dupNew">keep the newest</button><button type="button" class="ghost small" id="dupOld">keep the oldest</button></div>
+      <div class="bar2"><span class="dim" style="font-size:13.5px">Tick all but one of each:</span><button type="button" class="ghost small" id="dupNew">keep the newest</button><button type="button" class="ghost small" id="dupOld">keep the oldest</button><button type="button" class="ghost small" id="dupRec" hidden title="Ticks the copies that are good to replace with hard links (files that are read and never changed, on the same drive) and says why for each group. Nothing is replaced until you press Replace with hard links.">✦ Recommend hard links</button></div>
+      <div class="hidbar" id="hidDup"></div>
       <div id="dupList" style="margin-top:8px"></div>
     </div>
     <div class="stick"><span class="msg bad" id="dupWarn" hidden style="flex:1">Every copy of a file is ticked: keep at least one.</span><span class="grow" style="flex:1"></span><button type="button" class="ghost" id="dupLink" disabled hidden title="Each ticked copy becomes another name of the copy you keep: one copy on the disk. Only for files that are read, never changed">Replace with hard links</button><button type="button" id="dupGo" disabled>Remove the chosen ones</button></div>
@@ -1615,6 +1625,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         } else if (p.parentNode === r && p.firstElementChild !== h) {
           box = document.createElement(p.tagName); box.className = p.className; box.classList.add("ag-secsplit");
           emptied.push(p); r.insertBefore(box, p.nextSibling); items.forEach(function (e) { box.appendChild(e); });
+          // a card the app keeps hidden (a phone-only card on the PC, say) keeps its split-off groups hidden with it
+          (function (from, to) { var sync = function () { to.hidden = from.hidden; }; sync(); try { new MutationObserver(sync).observe(from, { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {} })(p, box);
         }
       });
       hideEmptied(r);
@@ -1646,6 +1658,16 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<style id="ag-wide">
+html body{max-width:none!important}
+body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{max-width:none!important}
+@media (min-width:1100px){
+  .ag-secroot:not([data-ag-nosecpanel]){column-count:2;column-gap:18px}
+  .ag-secroot:not([data-ag-nosecpanel])>*{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
+  .ag-secroot:not([data-ag-nosecpanel])>.ag-sectitle{column-span:all}
+}
+@media (min-width:1900px){.ag-secroot:not([data-ag-nosecpanel]){column-count:3}}
+</style>
 <!-- aGolden hub bar: a slim bar at the bottom of the app that goes through the other aGolden apps (icon, name, one line)
      with a "Get aGoldenHub" button that opens aGoldenHub's page, and the same in a card in Settings (with the switch that
      shows or hides the bar). Not in aGoldenHub itself. data-agbar="settings" on this script: only the Settings card. -->

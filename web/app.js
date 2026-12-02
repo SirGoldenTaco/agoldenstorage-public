@@ -363,7 +363,8 @@ async function loadOrphans() {
 function drawOrphans() {
   const box = $("orphList"); box.textContent = "";
   const q = $("orphQ").value.trim().toLowerCase();
-  for (const o of ORPH.filter((o) => !q || o.path.toLowerCase().includes(q))) {
+  hidBar("hidOrph", drawOrphans, false);
+  for (const o of ORPH.filter((o) => (!q || o.path.toLowerCase().includes(q)) && !isHidden(o.path, 0, true))) {
     const row = el("div", "pick");
     const c = el("input"); c.type = "checkbox"; c.dataset.p = o.path; c.onchange = sumOrph;
     const t = el("div", "t"); t.append(el("span", null, o.name), el("small", "mono", o.path), el("small", null, o.why + " Changed " + ago(o.m) + "."));
@@ -376,6 +377,7 @@ function drawOrphans() {
       catch (e) { inside.textContent = plain(e); }
     }));
     if (DESK) acts.appendChild(btn("Show", "ghost small", () => st("show", { path: o.path })));
+    acts.appendChild(btn("Hide", "ghost small", () => hidePath(o.path, drawOrphans), "Leave this one out of the list from now on (nothing is removed)"));
     t.append(acts, inside);
     const lab = el("label", "cb"); lab.appendChild(c);
     row.append(lab, t, el("b", "sz", fmtSize(o.size)));
@@ -385,8 +387,48 @@ function drawOrphans() {
 }
 function sumOrph() {
   const ps = [...$("orphList").querySelectorAll("input:checked")].map((c) => c.dataset.p), s = ORPH.filter((o) => ps.includes(o.path)).reduce((a, o) => a + o.size, 0);
-  $("orphMsg").textContent = ORPH.length ? ORPH.length + " leftover" + (ORPH.length > 1 ? "s" : "") + ", " + fmtSize(ORPH.reduce((a, o) => a + o.size, 0)) + ". Nothing is chosen for you: look at each one first." : "No leftovers found.";
+  const vis = ORPH.filter((o) => !isHidden(o.path, 0, true)), hn = ORPH.length - vis.length;
+  $("orphMsg").textContent = ORPH.length ? vis.length + " leftover" + (vis.length === 1 ? "" : "s") + ", " + fmtSize(vis.reduce((a, o) => a + o.size, 0)) + (hn ? " (" + hn + " hidden)" : "") + ". Nothing is chosen for you: look at each one first." : "No leftovers found.";
   $("orphGo").disabled = !ps.length; $("orphGo").textContent = ps.length ? "Remove " + ps.length + " (" + fmtSize(s) + ")" : "Remove the chosen ones";
+}
+// ---- Hidden: single files / folders you don't want listed any more, or every file with one safety label. Kept on
+// this device only (nothing is removed or changed on the disk); "Hidden" in each list shows them and brings them back.
+const HID = Object.assign({ paths: [], levels: [] }, store.get("hidden", {}));
+const hidKey = (p) => String(p || "").toLowerCase();
+const hidSet = () => (HID._s || (HID._s = new Set(HID.paths.map(hidKey))));
+const hidSave = () => { HID._s = null; store.set("hidden", { paths: HID.paths, levels: HID.levels }); };
+const levelOf = (p, size) => { try { const x = EX.file(p, size); return (x && x.level) || ""; } catch (e) { return ""; } };
+const isHidden = (p, size, noLevel) => hidSet().has(hidKey(p)) || (!noLevel && HID.levels.includes(levelOf(p, size)));
+function hidePath(p, redraw) { if (!hidSet().has(hidKey(p))) { HID.paths.push(p); hidSave(); } redraw(); toast("Hidden. It's still on the disk; bring it back under Hidden."); }
+const HIDOPEN = {}, HIDQ = {};
+/** The line above a list: hide every file with a label (files only), and the hidden ones with a search and Show again. */
+function hidBar(id, redraw, levels) {
+  const box = $(id); if (!box) return; box.textContent = "";
+  const hl = el("div", "hl");
+  if (levels) {
+    hl.appendChild(el("span", null, "Hide all:"));
+    for (const [k, name] of [["safe", "Safe"], ["usually", "Usually safe"], ["careful", "Careful"], ["dont", "Don't unless you know"]]) {
+      const b = btn(name, "", () => { const i = HID.levels.indexOf(k); if (i < 0) HID.levels.push(k); else HID.levels.splice(i, 1); hidSave(); redraw(); }, "Leave every file with this label out of the lists (press again to show them)");
+      b.classList.toggle("on", HID.levels.includes(k)); b.setAttribute("aria-pressed", HID.levels.includes(k) ? "true" : "false"); hl.appendChild(b);
+    }
+  }
+  const n = HID.paths.length;
+  const hb = btn("Hidden (" + n + ")", "", () => { HIDOPEN[id] = !HIDOPEN[id]; hidBar(id, redraw, levels); }, "The ones you hid one by one"); hb.classList.toggle("on", !!HIDOPEN[id]); hb.disabled = !n && !HIDOPEN[id];
+  hl.appendChild(hb); box.appendChild(hl);
+  if (HIDOPEN[id]) {
+    const hbx = el("div", "hbox");
+    const top = el("div", "hrow"); const q = el("input"); q.type = "search"; q.placeholder = "Search the hidden ones"; q.value = HIDQ[id] || ""; q.style.flex = "1";
+    const list = el("div");
+    const paint = () => {
+      list.textContent = ""; const s = (HIDQ[id] || "").trim().toLowerCase(), shown = HID.paths.filter((p) => !s || p.toLowerCase().includes(s));
+      if (!shown.length) list.appendChild(el("div", "dim", n ? "Nothing matches." : "Nothing is hidden."));
+      for (const p of shown.slice(0, 300)) { const r = el("div", "hrow"); r.append(el("span", null, p), btn("Show again", "ghost small", () => { HID.paths = HID.paths.filter((x) => x !== p); hidSave(); redraw(); })); list.appendChild(r); }
+      if (shown.length > 300) list.appendChild(el("div", "dim", "…and " + (shown.length - 300) + " more (search to find one)"));
+    };
+    q.oninput = () => { HIDQ[id] = q.value; paint(); };
+    top.append(q, btn("Show all again", "ghost small", () => { HID.paths = []; hidSave(); redraw(); }));
+    hbx.append(top, list); box.appendChild(hbx); paint();
+  }
 }
 // ---- Big & old
 const BIG = { min: 100, age: 0 };
@@ -395,20 +437,21 @@ async function drawBigOld() {
   if (!SCAN) { $("bigMsg").textContent = "Scan a drive first (Space): the big files come from the scan."; }
   else {
     const cut = BIG.age ? Date.now() - BIG.age * 86400000 : Infinity;
-    const list = SCAN.big.filter((f) => f.s >= BIG.min * 1048576 && f.m < cut);
-    $("bigMsg").textContent = list.length + " file" + (list.length === 1 ? "" : "s") + ", " + fmtSize(list.reduce((a, f) => a + f.s, 0)) + " (from the scan of " + SCAN.root + ", " + ago(SCAN.at) + ")";
-    for (const f of list.slice(0, 500)) box.appendChild(fileRow(f, sumBig));
+    const all = SCAN.big.filter((f) => f.s >= BIG.min * 1048576 && f.m < cut), list = all.filter((f) => !isHidden(f.p, f.s));
+    $("bigMsg").textContent = list.length + " file" + (list.length === 1 ? "" : "s") + ", " + fmtSize(list.reduce((a, f) => a + f.s, 0)) + (all.length > list.length ? " · " + (all.length - list.length) + " hidden" : "") + " (from the scan of " + SCAN.root + ", " + ago(SCAN.at) + ")";
+    for (const f of list.slice(0, 500)) box.appendChild(fileRow(f, sumBig, drawBigOld));
   }
+  hidBar("hidBig", drawBigOld, true);
   sumBig();
   // old installers and archives in Downloads
   const od = $("oldDl"); od.textContent = "";
   try {
-    const l = await st("oldDownloads", { days: 30 });
-    $("oldDlHead").hidden = !l.length;
-    for (const f of l) od.appendChild(fileRow(f, sumBig));
+    const l = (await st("oldDownloads", { days: 30 })).filter((f) => !isHidden(f.p, f.s));
+    od.textContent = ""; $("oldDlHead").hidden = !l.length;
+    for (const f of l) od.appendChild(fileRow(f, sumBig, drawBigOld));
   } catch (e) { }
 }
-function fileRow(f, onPick) {
+function fileRow(f, onPick, redraw) {
   const row = el("div", "pick");
   const c = el("input"); c.type = "checkbox"; c.dataset.p = f.p; c.dataset.s = f.s; c.onchange = onPick;
   const name = f.p.split(/[\\/]/).pop();
@@ -416,6 +459,7 @@ function fileRow(f, onPick) {
   { const x = EX.line(EX.file(f.p, f.s), true); if (x) t.appendChild(x); }       // what kind of file, how safe, what happens after
   const acts = el("div", "acts"); if (DESK) { acts.append(btn("Open", "ghost small", () => st("open", { path: f.p })), btn("Show", "ghost small", () => st("show", { path: f.p }))); }
   { const ab = EX.askButton("file", { platform: INFO.platform, path: f.p, size: fmtSize(f.s) }, t); if (ab) acts.appendChild(ab); }
+  if (redraw) acts.appendChild(btn("Hide", "ghost small", () => hidePath(f.p, redraw), "Leave this file out of the lists from now on (nothing is removed)"));
   t.appendChild(acts);
   const lab = el("label", "cb"); lab.appendChild(c);
   row.append(lab, t, el("b", "sz", fmtSize(f.s)));
@@ -441,10 +485,13 @@ async function findDupes() {
 function drawDupes() {
   const box = $("dupList"); box.textContent = "";
   const extra = DUP.groups.reduce((a, g) => a + g.s * (g.files.length - 1), 0);
-  for (const g of DUP.groups.slice(0, 400)) {
-    const card = el("div", "dup");
-    card.appendChild(el("div", "dim", g.files.length + " copies · " + fmtSize(g.s) + " each"));
-    for (const f of g.files) { card.appendChild(fileRow({ p: f.p, s: g.s, m: f.m }, sumDup));
+  hidBar("hidDup", drawDupes, true);
+  // a hidden copy isn't listed; a group with fewer than two copies left to show isn't listed either
+  const groups = DUP.groups.map((g) => ({ g, files: g.files.filter((f) => !isHidden(f.p, g.s)) })).filter((x) => x.files.length > 1), hg = DUP.groups.length - groups.length;
+  for (const { g, files } of groups.slice(0, 400)) {
+    const card = el("div", "dup"); card._g = { g, files };
+    card.appendChild(el("div", "dim", g.files.length + " copies · " + fmtSize(g.s) + " each" + (files.length < g.files.length ? " · " + (g.files.length - files.length) + " hidden" : "")));
+    for (const f of files) { card.appendChild(fileRow({ p: f.p, s: g.s, m: f.m }, sumDup, drawDupes));
       // a hard link: the same file under more names; removing this name frees nothing while another name is left
       if (f.links > 1) card.appendChild(el("div", "dim small", "↳ This file has " + f.links + " names (hard links): removing this one frees nothing while another name is left."));
     }
@@ -452,6 +499,39 @@ function drawDupes() {
   }
   $("dupMsg").textContent = DUP.groups.length ? DUP.groups.length + " group" + (DUP.groups.length > 1 ? "s" : "") + " of same files · " + fmtSize(extra) + " could be freed by keeping one of each" + (DUP.stopped ? " (stopped early)" : "") + (DUP.linked ? " · " + DUP.linked + " hard link" + (DUP.linked > 1 ? "s" : "") + " left out (the same file under another name, not a copy)" : "") : "No duplicates of " + dupMinLabel() + " or more. Smaller files aren't checked: change it in Settings" + (DUP.stopped ? " (stopped early)." : ".");
   sumDup();
+}
+/* Duplicates → Recommend hard links: which groups are good to turn into one file under several names, and why.
+   Good: files that are only read (videos, pictures, music, archives, installers, disc images, PDFs and e-books), with
+   every copy on the same drive. Left alone: anything that gets edited or patched in place (documents, saves, settings,
+   databases, game data a launcher updates), and files in Windows or program folders. Only ticks; nothing is replaced. */
+const REC_GOOD = /\.(mp4|mkv|mov|avi|webm|wmv|m4v|ts|mts|m2ts|jpe?g|png|gif|webp|heic|bmp|tiff?|raw|cr2|nef|arw|dng|avif|mp3|flac|wav|m4a|aac|ogg|opus|wma|zip|7z|rar|tar|gz|xz|bz2|exe|msi|msix|appx|apk|apks|xapk|iso|img|dmg|pdf|epub|mobi|cbz|cbr|ttf|otf)$/i;
+const REC_GAME = /\.(pak|vpk|bundle|assets?|bsa|ba2|ucas|utoc|forge|bin|dll|sys|so)$/i;
+function linkAdvice(files) {
+  const ps = files.map((f) => f.p);
+  if (ps.some((p) => /[\\/](windows|program files( \(x86\))?|programdata)[\\/]/i.test(p))) return { ok: false, why: "in a Windows or program folder: programs and their updaters manage these files themselves" };
+  const drv = (p) => { const m = /^([a-z]):/i.exec(p); return m ? m[1].toLowerCase() : /^\\\\/.test(p) ? p.split(/[\\/]/).slice(0, 4).join("/").toLowerCase() : ""; };
+  if (WIN() && new Set(ps.map(drv)).size > 1) return { ok: false, why: "the copies are on different drives (hard links stay on one drive)" };
+  if (ps.some((p) => REC_GAME.test(p))) return { ok: false, why: "game or program data: an update can change it in place, which would change every copy at once" };
+  if (ps.every((p) => REC_GOOD.test(p))) return { ok: true, why: "files that are read and never changed" };
+  return { ok: false, why: "may be edited (documents, saves, settings, databases…): a change through one name would show under every name" };
+}
+function recommendLinks() {
+  let groups = 0, copies = 0, freed = 0, left = 0;
+  for (const card of $("dupList").children) {
+    const x = card._g; if (!x) continue;
+    for (const o of card.querySelectorAll(".rec")) o.remove();
+    const cs = [...card.querySelectorAll("input")], a = linkAdvice(x.files);
+    const note = el("div", "rec" + (a.ok ? " yes" : ""), (a.ok ? "✦ Recommended for hard links: " : "Not recommended for hard links: ") + a.why + ".");
+    card.insertBefore(note, card.children[1] || null);
+    if (!a.ok) { cs.forEach((c) => (c.checked = false)); left++; continue; }
+    // the copy that stays: the one that already has the most names (so links made before aren't split), then the oldest
+    let k = 0; x.files.forEach((f, i) => { const b = x.files[k]; if ((f.links || 1) > (b.links || 1) || ((f.links || 1) === (b.links || 1) && f.m < b.m)) k = i; });
+    const kp = x.files[k].p;
+    cs.forEach((c) => (c.checked = c.dataset.p !== kp));
+    groups++; copies += cs.length - 1; freed += x.g.s * x.files.filter((f, i) => i !== k && !(f.links > 1)).length;
+  }
+  sumDup();
+  toast(groups ? "Ticked " + copies + " cop" + (copies > 1 ? "ies" : "y") + " in " + groups + " group" + (groups > 1 ? "s" : "") + " (about " + fmtSize(freed) + " would be freed)." + (left ? " " + left + " group" + (left > 1 ? "s" : "") + " left alone; each says why." : "") + " Nothing is replaced until you press Replace with hard links." : "No group here is good for hard links; each one says why.", !groups, 10000);
 }
 function pickDupes(keep) {          // all but one of each group: the newest or the oldest stays
   for (const card of $("dupList").children) {
@@ -469,7 +549,7 @@ function sumDup() {
   $("dupWarn").hidden = !all;
   $("dupGo").disabled = !cs.length || all; $("dupGo").textContent = cs.length ? "Remove " + cs.length + " (" + fmtSize(s) + ")" : "Remove the chosen ones";
   // Windows and Linux: the ticked copies can become hard links to the one kept (not on the phone)
-  $("dupLink").hidden = !DESK; $("dupLink").disabled = !cs.length || all; $("dupLink").textContent = cs.length ? "Replace " + cs.length + " with hard links" : "Replace with hard links";
+  $("dupLink").hidden = !DESK; $("dupRec").hidden = !DESK || !$("dupList").children.length; $("dupLink").disabled = !cs.length || all; $("dupLink").textContent = cs.length ? "Replace " + cs.length + " with hard links" : "Replace with hard links";
 }
 /* Duplicates → Replace with hard links: each ticked copy becomes another name of a copy that stays unticked in its group
    (on the same drive). Asked first, with what it means; only for files that are read and never changed. */

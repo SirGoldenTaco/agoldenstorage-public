@@ -280,7 +280,11 @@ const SPACE = (() => {
     $("wzUp").disabled = mapRoot === S.tree;
   }
   function hit(e) {
-    const r = $("wzMap").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    // the mouse and the map's place on screen are measured as shown (with the app's text size); the blocks were laid
+    // out in the map's own units, so the point is brought back to those (otherwise the block under the mouse is off
+    // whenever the text size isn't 100%)
+    const cv = $("wzMap"), r = cv.getBoundingClientRect(), kx = r.width > 0 ? cv.clientWidth / r.width : 1, ky = r.height > 0 ? cv.clientHeight / r.height : 1;
+    const x = (e.clientX - r.left) * kx, y = (e.clientY - r.top) * ky;
     for (let i = boxes.length - 1; i >= 0; i--) { const b = boxes[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.dir && b.hd && y > b.y + b.hd + 1) continue; return b; } }
     for (let i = boxes.length - 1; i >= 0; i--) { const b = boxes[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) return b; }
     return null;
@@ -308,7 +312,8 @@ const SPACE = (() => {
     if (!m.children.length) return;
     document.body.appendChild(m);
     const w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.min(x, innerWidth - w - 6) + "px"; m.style.top = Math.min(y, innerHeight - h - 6) + "px";
+    const pz = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;          // the menu is placed in the page's own units
+    m.style.left = Math.max(0, Math.min(x / pz, innerWidth / pz - w - 6)) + "px"; m.style.top = Math.max(0, Math.min(y / pz, innerHeight / pz - h - 6)) + "px";
     setTimeout(() => document.addEventListener("click", () => m.remove(), { once: true }), 0);
   }
   const mapView_ro = () => !!(S && S.__ro);
@@ -330,7 +335,22 @@ const SPACE = (() => {
   }
 
   /* ---- the view fills the window below the bar at the top (so the map bar and the status line are never cut off) */
-  function fit() { const w = $("wz"); if (!w || w.hidden) return; const top = w.getBoundingClientRect().top + window.scrollY; const h = Math.max(520, Math.round(window.innerHeight - top - 14)); if (w.style.height !== h + "px") w.style.height = h + "px"; }
+  function fit() {
+    const w = $("wz"); if (!w || w.hidden) return;
+    if (window.matchMedia && matchMedia("(max-width:820px)").matches) { w.style.height = ""; w.style.minHeight = ""; return; }      // the narrow layout stacks its parts and scrolls
+    // whichever of <body> or the page itself scrolls: the view is sized so that nothing is left to scroll. First from
+    // where the view starts, then (because margins, the bottom padding, the aGoldenHub bar or a line under the view
+    // can still push the page past the window) by what the page really overflows by.
+    const own = getComputedStyle(document.body).overflowY !== "visible", sc = own ? document.body : document.documentElement;
+    const br = own ? document.body.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const top = w.getBoundingClientRect().top - br.top + (own ? document.body.scrollTop : window.scrollY);
+    const pad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0, FLOOR = 320;
+    let h = Math.max(FLOOR, Math.floor(br.bottom - br.top - top - pad - 2));
+    w.style.minHeight = FLOOR + "px"; w.style.height = h + "px";
+    for (let i = 0; i < 3; i++) { const over = sc.scrollHeight - sc.clientHeight; if (over <= 0 || h <= FLOOR) break; h = Math.max(FLOOR, h - over); w.style.height = h + "px"; }
+  }
+  // whatever sits above the view can change height after it was fitted (the scan line, the selection details, a wrapped row)
+  try { const ro = new ResizeObserver(() => fit()); document.querySelectorAll(".wztop, .tabs, #ag-namebar").forEach((e) => ro.observe(e)); ro.observe(document.body); } catch (e) {}
   window.addEventListener("resize", () => fit());
   /* ---- what's shown: columns of each list, and the parts of the page (kept on this device) */
   const SHOWABLE = {
@@ -359,7 +379,8 @@ const SPACE = (() => {
     }
     const reset = el("button", null, "Show everything again"); reset.type = "button"; reset.onclick = () => { hiddenCols.clear(); store.set("wzHidden", []); applyShown(); m.remove(); }; m.appendChild(reset);
     document.body.appendChild(m); const r = btn.getBoundingClientRect();
-    m.style.left = Math.max(6, Math.min(r.left, innerWidth - m.offsetWidth - 6)) + "px"; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 6) + "px";
+    const pz = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    m.style.left = Math.max(6, Math.min(r.left / pz, innerWidth / pz - m.offsetWidth - 6)) + "px"; m.style.top = Math.max(0, Math.min(r.bottom / pz + 4, innerHeight / pz - m.offsetHeight - 6)) + "px";
     setTimeout(() => document.addEventListener("click", function off(e) { if (!m.contains(e.target) && e.target !== btn) { m.remove(); document.removeEventListener("click", off); } }), 0);
   }
   function collapseAll() { if (!S) return; open.clear(); open.add(S.tree); flatten(); $("wzTree").scrollTop = 0; drawTree(); }
