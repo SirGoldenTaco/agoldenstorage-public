@@ -136,11 +136,29 @@ pick one. **Reading the drives** is **Normal** (Fast works only as administrator
 
 Settings → **This app's folder** shows where the app is, with **Open**.
 
+## Where it keeps things
+
+- **Windows:** everything the app keeps is in one folder of your own Windows account, `C:\Users\<you>\aGolden\aGoldenStorage`:
+  `Settings` (its settings, saved scans, Find's search lists, your Claude API key if you add one), `Files` (files you choose to save, unless you pick another folder) and, if the app needs a helper program, `bin` (checked against its
+  SHA-256 before every start; nothing is run from a temporary folder). Only your account can open it, so each account
+  on a shared PC has its own.
+- **Linux:** the same, in `~/aGolden/aGoldenStorage`.
+- **The .exe (or AppImage) can sit in any folder** and you can move it any time: nothing depends on where it is. It never
+  moves by itself.
+- **Coming from an earlier version:** its settings are moved here once from `%APPDATA%\aGoldenStorage` (Linux `~/.config/aGoldenStorage`);
+  the old folder is removed only after the copy is checked. A files folder an earlier version used that still holds
+  files keeps being used (nothing moves by itself).
+- **Keys (your Claude API key) are kept encrypted:** on Windows with Windows' own protection for your account (DPAPI), on Linux in the
+  system keyring (without a keyring: only while the app runs, so you enter it again next time).
+  One an earlier version kept in plain text is encrypted the first time it's read.
+- **Download:** `aGoldenStorage.exe` (Windows) or `aGoldenStorage.AppImage` (Linux, allow it to run with `chmod +x`) from
+  [Releases](https://github.com/SirGoldenTaco/agoldenstorage-public/releases), or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public). Nothing to install.
+
 ## What it writes on this computer
 
-- Its settings, saved scans, Find's search lists (`find\`) and your Claude API key if you add one, in its own settings folder (`%APPDATA%\aGoldenStorage` on Windows,
-  `~/.config/aGoldenStorage` on Linux). Files you choose to save go to Documents/aGoldenStorage unless you pick
-  another folder.
+- Its settings, saved scans, Find's search lists (`find\`) and your Claude API key if you add one (encrypted), in its `Settings` folder
+  (`C:\Users\<you>\aGolden\aGoldenStorage\Settings`, Linux `~/aGolden/aGoldenStorage/Settings`). Files you choose to save go to
+  `C:\Users\<you>\aGolden\aGoldenStorage\Files` (Linux `~/aGolden/aGoldenStorage/Files`) unless you pick another folder.
 - **Your files, only when you ask:** cleaning (Recycle Bin by default) and **Replace with hard links** (the ticked copies' own data is replaced).
 - Start with Windows (only if you turn it on): one entry in the "run at sign-in" list of your Windows account.
 
@@ -150,23 +168,47 @@ Settings → **This app's folder** shows where the app is, with **Open**.
   newest version of this page's release and, when you choose to update, the file itself from GitHub.
 - **Anthropic** (`api.anthropic.com`), only if you added your own Claude API key and press **Ask Claude**, then **Send to Claude**: the text shown in the pop-up, with your key. Nothing else, and never by itself.
 - A source link under Claude's answer opens in your browser only when you click it.
+- **The aGoldenHub card and bar** (Settings → aGoldenHub): the card shows one of the other public aGolden apps, with a link to
+  [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public); **Show the aGoldenHub bar at the bottom of the app** (off at first) adds a bar that goes through them. Both are
+  plain links: nothing is loaded or sent until you click one.
 
 ## Programs it starts
 
-No PowerShell and no script. On Windows: `agsread.exe` for each scan (the app's own reader, inside the app, built from
+No PowerShell and no script. On Windows: `agsread.exe` for each scan (the app's own reader, copied from the app into `C:\Users\<you>\aGolden\aGoldenStorage\bin` and checked against its SHA-256 before every start, built from
 `desktop/helper/AgsRead.cs` with the C# compiler that comes with Windows: it only reads file sizes, without a window;
 with **Fast** and administrator rights it opens the drive read-only to read its file table), `net.exe session` once (does the app run as administrator?), `reg.exe query`
 (read-only, for Leftovers), both without a window, and, only when you choose to update, one visible command window
-("Updating aGoldenStorage") that waits for the app to close, puts the new .exe in place of the old one and starts it. On Linux: `df` (the drives) and `flatpak list` (for Leftovers).
+("Updating aGoldenStorage", announced first by an in-app pop-up) that waits for the app to close, puts the new .exe in place of the old one and starts it. On Linux: `df` (the drives) and `flatpak list` (for Leftovers).
 
 ## Removing it
 
-> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete your saved scans, Find's search lists and its settings. Plain **Uninstall** keeps them, so you get them back if you install the app again.
+> ⚠️ **Reset the app** and **Uninstall** can't be undone: they delete your saved scans, Find's search lists and its settings, with your Claude API key. **Files you saved stay** unless you tick the box below.
 
-Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more;
-nothing happens unless you say Yes. **Reset the app** deletes its settings folder (settings and saved scans) and opens
-it again; **Uninstall** removes its shortcuts and its "start with Windows" entry, then a small visible command window
-deletes the app; **Uninstall and delete its settings** does both. Files you saved yourself are never deleted.
+**From the app:** Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app
+asks once more and shows exactly what goes and what stays; nothing happens unless you say Yes.
+
+- **Reset the app** empties its `Settings` folder and opens it again.
+- **Uninstall** removes its `Settings` and `bin`, its shortcuts and starting with Windows (Linux: at sign-in), then tells you
+  where the .exe is (it is deleted too only when it sits inside the app's folder; otherwise delete it yourself).
+  **Files you saved stay**, unless you tick **Also delete my saved files (N files, X MB)** (unticked at first). A folder you
+  picked yourself always stays. The app's folder goes only if nothing is left in it.
+
+**By hand:**
+
+**Windows:** Close it (also from the tray) and delete `aGoldenStorage.exe` wherever you put it, then `C:\Users\<you>\aGolden\aGoldenStorage`
+(its `Files` folder holds what you saved: keep it if you want it). If you turned on *Start with Windows*, turn it off first.
+
+**Linux:** Close it (also from the tray) and delete `aGoldenStorage.AppImage`, then `~/aGolden/aGoldenStorage`. If you turned on *Start when I sign in*,
+turn it off first (or delete its file in `~/.config/autostart`). A key kept in your system keyring stays there until you remove
+it with your desktop's keyring app.
+
+## Pop-ups and command windows
+
+Every question and message is the app's own pop-up, in its own look. A command window shows only in two cases, and an
+in-app pop-up says so first, with what it does: while an update installs (**Update to v…**, **Force update**, or
+**Install right away when I press Check for updates**: Windows' own command prompt waits for the app to close, puts the
+new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
+in the Danger zone (it finishes the job once the app has closed).
 
 ## Checking it yourself
 

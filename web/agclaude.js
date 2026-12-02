@@ -8,7 +8,10 @@
 const AGC = (() => {
   const KEY = "agc.key";
   let key = "", box = null;
-  try { key = localStorage.getItem(KEY) || ""; } catch (e) {}
+  // the key is kept encrypted by the app (window.agVault: Windows DPAPI / Linux keyring), never in the page's storage in
+  // plain text; a key an older version saved there is moved over (and removed from there) the first time
+  const V = (typeof window !== "undefined" && window.agVault) || null;
+  try { key = (V && V.get(KEY)) || ""; if (!key) { const old = localStorage.getItem(KEY) || ""; if (old) { key = old; if (V && V.set(KEY, old)) localStorage.removeItem(KEY); } } } catch (e) {}
   function draw() {
     if (!box) return;
     box.textContent = "";
@@ -17,7 +20,7 @@ const AGC = (() => {
     const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
     const k = document.createElement("input"); k.type = "password"; k.placeholder = "Claude API key (sk-ant-…)"; k.autocomplete = "off"; k.value = key; k.style.cssText = "flex:1 1 200px;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2c3038);background:var(--card2,#252931);color:inherit;font:inherit";
     const msg = document.createElement("div"); msg.className = "kv"; msg.style.marginTop = "6px"; msg.textContent = key ? "Key saved." : "";
-    k.onchange = () => { key = k.value.trim(); try { localStorage.setItem(KEY, key); } catch (e) {} msg.textContent = key ? "Key saved." : "Key removed."; try { window.dispatchEvent(new Event("agclaude-change")); } catch (e) {} };
+    k.onchange = () => { key = k.value.trim(); try { if (V && V.set(KEY, key)) localStorage.removeItem(KEY); else localStorage.setItem(KEY, key); } catch (e) {} msg.textContent = key ? "Key saved." : "Key removed."; try { window.dispatchEvent(new Event("agclaude-change")); } catch (e) {} };
     row.append(k); box.append(p, row, msg);
   }
   async function ask(app, request) {

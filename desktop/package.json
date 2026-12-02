@@ -22,6 +22,8 @@
     "files": [
       "self.js",
       "single.js",
+      "home.js",
+      "agdialog.js",
       "main.js",
       "preload.js",
       "tray.js",

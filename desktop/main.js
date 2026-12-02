@@ -41,6 +41,7 @@ try { token = JSON.parse(fs.readFileSync(path.join(__dirname, "update-config.jso
 let exeAssetUrl = null;
 let win = null;
 
+require("./home").setup();      // everything in C:\Users\<you>\aGolden\<app> (Settings, Files, bin), wherever the .exe is; the old settings folder is moved there once
 if (!require("./single").claim(app, "aGoldenStorage")) return;      // one copy at a time: a second one offers to show or force-close the open one
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });      // also brings it back from the tray
 

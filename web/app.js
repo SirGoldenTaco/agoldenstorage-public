@@ -549,7 +549,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   $("tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (b) show(b.dataset.tab); };
   $("cleanTabs").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) { showClean(b.dataset.c); if (b.dataset.c === "junk" && !JUNK.length) loadJunk(); } };
   $("scanStop").onclick = () => st("stop", { kind: "scan" });
-  $("scanFolder").onclick = async () => { const p = DESK ? (await st("pickFolder")).path : prompt("Folder to scan", INFO.home || "/storage/emulated/0"); if (p) scanHere(p); };
+  $("scanFolder").onclick = async () => { const p = DESK ? (await st("pickFolder")).path : await agPrompt("Folder to scan", INFO.home || "/storage/emulated/0"); if (p) scanHere(p); };
   $("junkAgain").onclick = loadJunk; $("junkGo").onclick = cleanJunk;
   $("orphFind").onclick = loadOrphans; $("orphQ").oninput = drawOrphans;
   $("orphGo").onclick = () => removeChecked($("orphList"), (g) => { ORPH = ORPH.filter((o) => !g.has(o.path)); drawOrphans(); });

@@ -13,9 +13,10 @@ const path = require("path"), fs = require("fs"), { spawn } = require("child_pro
 
 function exe() {
   if (process.platform !== "win32") return "";
-  let packed = ""; try { packed = path.join(process.resourcesPath || "", "native", "agsread.exe"); } catch {}
+  // run from C:\Users\<you>\aGolden\aGoldenStorage\bin (copied there and checked by its SHA-256), never from Temp
+  try { const p = require("./home").helper(path.join("native", "agsread.exe")); if (p) return p; } catch {}
   const dev = path.join(__dirname, "native", "agsread.exe");
-  return packed && fs.existsSync(packed) ? packed : fs.existsSync(dev) ? dev : "";
+  return !require("electron").app.isPackaged && fs.existsSync(dev) ? dev : "";
 }
 const isDrive = (p) => /^[a-z]:\\?$/i.test(String(p));
 
