@@ -28,8 +28,27 @@ function otherCopy(app) {
 }
 const nap = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (e) { } };
 
+// "Come to the front", asked by another program (aGoldenHub): it leaves a note file (raise.txt) in this app's settings
+// folder; the open copy sees it within half a second and raises its window itself. A plain file works even when the
+// open copy runs as administrator and the asking one doesn't (Windows blocks every other way then), and no second
+// copy has to be started for it.
+function raiseFile(app) { return path.join(app.getPath("userData"), "raise.txt"); }
+function raise(app) {
+  try { app.emit("second-instance", {}, [], "", null); } catch (e) { }          // what the app already does for a second copy: show its window
+  setTimeout(() => {
+    try {
+      const w = require("electron").BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.isVisible() && !x.isAlwaysOnTop());
+      if (!w) return;
+      if (w.isMinimized()) w.restore();
+      w.setAlwaysOnTop(true); w.moveTop(); w.setAlwaysOnTop(false); w.focus();       // on top of the other windows, then normal again
+    } catch (e) { }
+  }, 200);
+}
+
 exports.claim = function (app, name, opts) {
   const mine = () => {
+    try { fs.unlinkSync(raiseFile(app)); } catch (e) { }
+    try { fs.watchFile(raiseFile(app), { interval: 400 }, (cur) => { if (!cur.mtimeMs) return; try { fs.unlinkSync(raiseFile(app)); } catch (e) { } raise(app); }); } catch (e) { }
     const write = () => { try { fs.mkdirSync(path.dirname(pidFile(app)), { recursive: true }); fs.writeFileSync(pidFile(app), JSON.stringify({ pid: process.pid, exe: path.basename(process.execPath).toLowerCase(), at: Date.now() })); } catch (e) { } };
     write(); app.whenReady().then(write);
     app.on("will-quit", () => { try { const j = JSON.parse(fs.readFileSync(pidFile(app), "utf8")); if (j.pid === process.pid) fs.unlinkSync(pidFile(app)); } catch (e) { } });

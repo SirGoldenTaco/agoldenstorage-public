@@ -164,6 +164,8 @@ Settings → **This app's folder** shows where the app is, with **Open**.
 - **Download:** `aGoldenStorage.exe` (Windows) or `aGoldenStorage.AppImage` (Linux, allow it to run with `chmod +x`) from
   [Releases](https://github.com/SirGoldenTaco/agoldenstorage-public/releases), or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public). Nothing to install.
 
+**A note from aGoldenHub (Windows).** Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub bring the window up itself (the app sits in the tray, for example): the Hub writes `C:\Users\<you>\aGolden\aGoldenStorage\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online.
+
 ## What it writes on this computer
 
 - Its settings (with the list of files and folders you chose to hide in Clean up: their full paths, kept only here and sent nowhere, not even with **Ask Claude**), saved scans, Find's search lists (`find\`) and your Claude API key if you add one (encrypted), in its `Settings` folder

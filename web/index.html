@@ -1542,10 +1542,19 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     ".ag-secroot>.ag-seccard{display:block;box-sizing:border-box;border:1px solid;border-radius:12px;background:var(--card,var(--panel,#111318));padding:16px 18px;margin:14px 0}" +
     // the whole of Settings sits in one panel titled "Settings", its cards set apart by a gap
     ".ag-secroot.ag-secpanel{border:1px solid var(--line,#2c3038)!important;border-radius:14px!important;padding:22px 22px 6px!important;background:rgba(127,127,127,.05);box-sizing:border-box}" +
-    ".ag-secroot .ag-sectitle{font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
+    ".ag-secroot .ag-sectitle{font-family:inherit!important;font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
     ".ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 24px!important}" +
     "@media (max-width:560px){.ag-secroot.ag-secpanel{padding:14px 12px 2px!important}.ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 16px!important}}" +
-    "html:not(.ag-sec-off) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
+    // the row under the title: search, Expand all, Collapse all
+    ".ag-secroot>.ag-sectools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px!important;column-span:all;-webkit-column-span:all}" +
+    ".ag-secroot>.ag-sectools input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;color:inherit;background:var(--card,var(--panel,#111318));border:1px solid var(--line,#2c3038);border-radius:10px;padding:9px 12px;margin:0;box-sizing:border-box;height:auto;width:auto}" +
+    ".ag-secroot>.ag-sectools input:focus{outline:none;border-color:var(--gold,#e3b341)}" +
+    ".ag-secroot>.ag-sectools button{flex:none;font:inherit;font-size:13.5px;font-weight:600;color:inherit;background:transparent;border:1px solid var(--line,#2c3038);border-radius:10px;padding:9px 13px;margin:0;cursor:pointer;white-space:nowrap;width:auto;min-width:0;height:auto}" +
+    ".ag-secroot>.ag-sectools button:hover{border-color:var(--gold,#e3b341);color:var(--gold,#e3b341)}" +
+    ".ag-secroot>.ag-secnone{column-span:all;-webkit-column-span:all;opacity:.75;margin:0 0 20px}" +
+    "html.ag-sec-off .ag-secroot>.ag-sectools,html.ag-sec-off .ag-secroot>.ag-secnone{display:none!important}" +
+    "html:not(.ag-sec-off) .ag-sec-nomatch{display:none!important}" +
+    "html:not(.ag-sec-off):not(.ag-sec-q) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
   var folded = {}; try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) {} };
   var keyOf = function (h) { return String(h.getAttribute("data-agen") || h.getAttribute("data-agsec") || h.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); };
@@ -1567,6 +1576,37 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     body(h).forEach(function (b) { b.classList.toggle("ag-sec-folded", f); });
   }
   function toggle(h) { var k = keyOf(h); if (folded[k]) delete folded[k]; else folded[k] = 1; save(); paint(h); }
+  // ---- the row under the title: search the settings, Expand all, Collapse all ----
+  var heads = [], query = "";
+  var UNITS = ":scope>.card,:scope>.ag-seccard,:scope>section,:scope>.box,:scope>div:not(.card):not(.ag-seccard):not(.ag-sectools):not(.ag-secnone)>.card,:scope>#ag-danger";
+  var norm = function (t) { t = String(t || "").toLowerCase(); try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {} return t.replace(/\s+/g, " ").trim(); };
+  function setAll(fold) { heads.forEach(function (h) { var k = keyOf(h); if (!k) return; if (fold) folded[k] = 1; else delete folded[k]; }); save(); heads.forEach(paint); }
+  function filter(r) {
+    var q = norm(query), words = q ? q.split(" ") : [], shown = 0;
+    document.documentElement.classList.toggle("ag-sec-q", !!q);               // while searching, every group that matches is shown open
+    [].forEach.call(r.querySelectorAll(UNITS), function (c) {
+      if (c.classList.contains("ag-sec-empty")) return;
+      var t = q ? norm(c.textContent + " " + [].map.call(c.querySelectorAll("input[placeholder],[title]"), function (e) { return (e.getAttribute("placeholder") || "") + " " + (e.getAttribute("title") || ""); }).join(" ")) : "";
+      var hit = !q || words.every(function (w) { return t.indexOf(w) >= 0; });
+      c.classList.toggle("ag-sec-nomatch", !hit); if (hit && !c.hidden && c.style.display !== "none") shown++;
+    });
+    var none = r.querySelector(":scope>.ag-secnone"); if (none) none.hidden = !(q && !shown);
+  }
+  function tools(r, after) {
+    var t = r.querySelector(":scope>.ag-sectools");
+    if (!t) {
+      t = document.createElement("div"); t.className = "ag-sectools"; t.setAttribute("data-ag-nosetup", "");
+      var inp = document.createElement("input"); inp.type = "search"; inp.id = "ag-secsearch"; inp.placeholder = "Search the settings"; inp.setAttribute("aria-label", "Search the settings"); inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.addEventListener("input", function () { query = inp.value; filter(r); });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Escape" && inp.value) { inp.value = ""; query = ""; filter(r); e.stopPropagation(); } });
+      var ex = document.createElement("button"); ex.type = "button"; ex.textContent = "Expand all"; ex.title = "Opens every group of settings"; ex.onclick = function () { setAll(false); };
+      var co = document.createElement("button"); co.type = "button"; co.textContent = "Collapse all"; co.title = "Folds every group of settings down to its title"; co.onclick = function () { setAll(true); };
+      t.appendChild(inp); t.appendChild(ex); t.appendChild(co);
+      var none = document.createElement("div"); none.className = "ag-secnone"; none.setAttribute("data-ag-nosetup", ""); none.textContent = "No setting has those words."; none.hidden = true;
+      r.insertBefore(none, after ? after.nextSibling : r.firstChild); r.insertBefore(t, none);
+    }
+    return t;
+  }
   var busy = false;
   function run() {
     var r = root(); if (!r) return;
@@ -1583,6 +1623,12 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       var tt = r.querySelector(":scope>.ag-sectitle");
       if (!own && !tt) { tt = document.createElement("h2"); tt.className = "ag-sectitle"; tt.setAttribute("data-ag-nosetup", ""); tt.textContent = "Settings"; r.insertBefore(tt, r.firstChild); }
       else if (own && tt) tt.remove();
+      if (!r.hasAttribute("data-ag-nosecpanel")) {
+        // under the title: the shared one, or the app's own (then under the part of the page that holds it)
+        var under = r.querySelector(":scope>.ag-sectitle");
+        if (!under) { under = [].filter.call(r.querySelectorAll(":scope>h1,:scope>h2,:scope>*>h1,:scope>*>h2"), function (c) { return !c.closest(".card,.ag-seccard," + KIT) && !c.hidden && c.style.display !== "none"; })[0] || null; while (under && under.parentNode !== r) under = under.parentNode; }
+        tools(r, under);
+      }
       // the tray switches and the folder lines an app shows without a title of their own get a "Window" card
       var tr = document.getElementById("trayRow");
       if (tr && r.contains(tr) && !tr.closest("#ag-wincard")) {
@@ -1597,6 +1643,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
           r.insertBefore(wc, host.parentNode === r ? host.nextSibling : null);
         }
       }
+      // a line the app marks as a window setting (data-ag-win-row: "Start with Windows" kept in another card, say)
+      // sits with the tray switches, right under them
+      if (tr && r.contains(tr)) [].forEach.call(r.querySelectorAll("[data-ag-win-row]"), function (e) { var card = tr.firstElementChild && tr.firstElementChild.classList.contains("card") ? tr.firstElementChild : null, into = card || tr.parentNode; if (e.parentNode !== into) { emptied.push(e.parentNode); if (card) card.appendChild(e); else into.insertBefore(e, tr.nextSibling); } });
       var hs = [].slice.call(r.querySelectorAll(HEAD)).filter(function (h) { return alone(h) && !h.closest("#ag-danger") && !h.closest(".ag-sec-empty"); });
       // the same group twice (the app's own "Updates" and the Updates card): one group, in the card
       var first = {};
@@ -1642,6 +1691,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         h.classList.toggle("ag-sec-mid", !!p);
         paint(h);
       });
+      heads = hs.filter(function (h) { return !h.classList.contains("ag-sec-empty"); });
+      if (r.querySelector(":scope>.ag-sectools")) filter(r);
     } finally { setTimeout(function () { busy = false; }, 0); }
   }
   function go() {
@@ -1665,8 +1716,13 @@ body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{m
   .ag-secroot:not([data-ag-nosecpanel]){column-count:2;column-gap:18px}
   .ag-secroot:not([data-ag-nosecpanel])>*{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
   .ag-secroot:not([data-ag-nosecpanel])>.ag-sectitle{column-span:all}
+  /* a plain wrapper around several cards (an app's own grouping) is not one block: its cards go to different columns */
+  .ag-secroot:not([data-ag-nosecpanel])>*:has(.ag-sech):not(:has(>.ag-sech)){break-inside:auto;-webkit-column-break-inside:auto;page-break-inside:auto}
+  .ag-secroot:not([data-ag-nosecpanel]) *:has(>.ag-sech){break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
 }
 @media (min-width:1900px){.ag-secroot:not([data-ag-nosecpanel]){column-count:3}}
+html.ag-sec-off .ag-secroot,html:has(#ag-setup-o) .ag-secroot{column-count:1!important}
+#ag-setup-o .ag-sectitle,#ag-setup-o .ag-sectools{display:none!important}
 </style>
 <!-- aGolden hub bar: a slim bar at the bottom of the app that goes through the other aGolden apps (icon, name, one line)
      with a "Get aGoldenHub" button that opens aGoldenHub's page, and the same in a card in Settings (with the switch that
@@ -1701,6 +1757,8 @@ body>main,body>.wrap,body>.app,body>#app,body>.page,body>.container,main>.wrap{m
     ".agh-get img{width:18px;height:18px}.agh-get:hover{background:rgba(227,179,65,.26)!important}" +
     "#ag-hb .agh-x{flex:0 0 auto;margin:0!important;padding:4px 6px!important;border:0!important;background:transparent!important;color:var(--dim,#9a9aa0)!important;font-size:15px!important;cursor:pointer;width:auto!important;min-height:0!important}" +
     "html.ag-hb-on body{padding-bottom:44px!important;padding-bottom:calc(44px + env(safe-area-inset-bottom))!important;box-sizing:border-box}" +
+    // never over the start setup (a full-screen page with its own buttons at the bottom): the bar waits until it is closed
+    "html:has(#ag-setup-o) #ag-hb{display:none!important}" +
     "@media (max-width:520px){#ag-hb .agh-more{display:none}.agh-roll span{display:none}}" +
     "@media (max-width:360px){.agh-get .agh-t{display:none}}" +
     "@media (prefers-reduced-motion:reduce){.agh-roll{transition:none}}" +
