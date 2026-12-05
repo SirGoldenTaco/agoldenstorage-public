@@ -45,9 +45,17 @@ function raise(app) {
   }, 200);
 }
 
+// "Please close", asked by aGoldenHub before it replaces this app's file for an update (quit.txt, same idea as
+// raise.txt): the open copy quits by itself, the normal way, so its settings are saved and nothing brings it back.
+// A plain file works even when this copy runs as administrator and the hub doesn't, where Windows refuses every
+// other way to close it from outside.
+function quitFile(app) { return path.join(app.getPath("userData"), "quit.txt"); }
+
 exports.claim = function (app, name, opts) {
   const mine = () => {
     try { fs.unlinkSync(raiseFile(app)); } catch (e) { }
+    try { fs.unlinkSync(quitFile(app)); } catch (e) { }
+    try { fs.watchFile(quitFile(app), { interval: 400 }, (cur) => { if (!cur.mtimeMs) return; try { fs.unlinkSync(quitFile(app)); } catch (e) { } try { app.emit("ag-quit-asked"); } catch (e) { } app.quit(); }); } catch (e) { }
     try { fs.watchFile(raiseFile(app), { interval: 400 }, (cur) => { if (!cur.mtimeMs) return; try { fs.unlinkSync(raiseFile(app)); } catch (e) { } raise(app); }); } catch (e) { }
     const write = () => { try { fs.mkdirSync(path.dirname(pidFile(app)), { recursive: true }); fs.writeFileSync(pidFile(app), JSON.stringify({ pid: process.pid, exe: path.basename(process.execPath).toLowerCase(), at: Date.now() })); } catch (e) { } };
     write(); app.whenReady().then(write);
@@ -82,11 +90,24 @@ exports.claim = function (app, name, opts) {
     } else if (r.response === 1) {
       const pid = found.pid;
       {
-        let killed = true;
-        if (process.platform === "linux") { try { process.kill(pid, "SIGKILL"); } catch (e) { killed = false; } }
-        else { try { execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, timeout: 15000 }); } catch (e) { killed = false; } }
-        for (let i = 0; i < 50 && alive(pid); i++) await new Promise((res) => setTimeout(res, 100));
-        if (!killed || alive(pid)) {     // refused (the open copy runs as administrator): leave its pid file alone
+        const wait = async (n) => { for (let i = 0; i < n && alive(pid); i++) await new Promise((res) => setTimeout(res, 100)); };
+        // 1: ask it to quit by itself, through its note file: the only way that works when the open copy runs as
+        //    administrator and this one doesn't (and it quits the normal way, so its settings are saved)
+        try { fs.writeFileSync(quitFile(app), String(Date.now())); } catch (e) { }
+        await wait(40);
+        try { fs.unlinkSync(quitFile(app)); } catch (e) { }
+        // 2: end it
+        if (alive(pid)) {
+          if (process.platform === "linux") { try { process.kill(pid, "SIGKILL"); } catch (e) { } }
+          else { try { execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, timeout: 15000 }); } catch (e) { } }
+          await wait(50);
+        }
+        // 3: Windows refused (it runs as administrator): the same, with administrator rights (one Windows prompt)
+        if (alive(pid) && process.platform === "win32" && /^\d+$/.test(String(pid))) {
+          try { execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Start-Process -FilePath taskkill.exe -ArgumentList '/PID','" + pid + "','/T','/F' -Verb RunAs -WindowStyle Hidden -Wait"], { windowsHide: true, timeout: 90000 }); } catch (e) { }
+          await wait(30);
+        }
+        if (alive(pid)) {     // still there (the prompt was refused): leave its pid file alone
           await require("./agdialog").box({ type: "warning", title: name, message: tt("The open copy couldn't be closed."), detail: tt("The open copy runs as administrator; close it from its tray icon (right-click → Quit), then open {1} again.", name), buttons: [tt("OK")] });
         } else {
           try { fs.unlinkSync(pidFile(app)); } catch (e) { }

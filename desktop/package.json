@@ -35,7 +35,6 @@
       "reader.js",
       "clean.js",
       "icon.png",
-      "update-config.json",
       "web/**/*"
     ],
     "directories": {

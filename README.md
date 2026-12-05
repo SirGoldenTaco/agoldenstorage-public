@@ -161,12 +161,13 @@ Settings → **This app's folder** shows where the app is, with **Open**.
 - **Keys (your Claude API key) are kept encrypted:** on Windows with Windows' own protection for your account (DPAPI), on Linux in the
   system keyring (without a keyring: only while the app runs, so you enter it again next time).
   One an earlier version kept in plain text is encrypted the first time it's read.
+- **AI stays out of sight until you want it.** Settings → **Show AI features** starts off: until you turn it on, nothing about AI shows anywhere in the app, every AI setting is off, and nothing is ever sent to an AI.
 - **Download:** `aGoldenStorage.exe` (Windows) or `aGoldenStorage.AppImage` (Linux, allow it to run with `chmod +x`) from
   [Releases](https://github.com/SirGoldenTaco/agoldenstorage-public/releases), or install it from [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public). Nothing to install.
 
-**A note from aGoldenHub (Windows).** Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub bring the window up itself (the app sits in the tray, for example): the Hub writes `C:\Users\<you>\aGolden\aGoldenStorage\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online.
-
 ## What it writes on this computer
+
+While the app runs, it looks about twice a second for two small note files in its own `Settings` folder: `quit.txt`, left by [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) before it updates, uninstalls or closes the app, or by a second copy of this app when you choose its **Force close** (the open copy then quits the normal way), and `raise.txt`, left by aGoldenHub when you click the app there while it is already open (it comes to the front). The app deletes the note and reads nothing from it; it also deletes a leftover one when it starts. Nothing goes online.
 
 - Its settings (with the list of files and folders you chose to hide in Clean up: their full paths, kept only here and sent nowhere, not even with **Ask Claude**), saved scans, Find's search lists (`find\`) and your Claude API key if you add one (encrypted), in its `Settings` folder
   (`C:\Users\<you>\aGolden\aGoldenStorage\Settings`, Linux `~/aGolden/aGoldenStorage/Settings`). Files you choose to save go to
@@ -176,8 +177,9 @@ Settings → **This app's folder** shows where the app is, with **Open**.
 
 ## What it connects to
 
-- **GitHub**, only when you press **Check for updates** (or turn on the automatic check): `api.github.com` for the
-  newest version of this page's release and, when you choose to update, the file itself from GitHub.
+- **GitHub**, only when you press **Check for updates** (or turn on the automatic check): `github.com`, where this page's
+  "newest release" address points (the newest version) and, when you choose to update, the file's plain download link.
+  GitHub doesn't count either one against its hourly limit.
 - **Anthropic** (`api.anthropic.com`), only if you added your own Claude API key and press **Ask Claude**, then **Send to Claude**: the text shown in the pop-up, with your key. Nothing else, and never by itself.
 - A source link under Claude's answer opens in your browser only when you click it.
 - **The aGoldenHub card and bar** (Settings → aGoldenHub): the card shows one of the other public aGolden apps, with a link to

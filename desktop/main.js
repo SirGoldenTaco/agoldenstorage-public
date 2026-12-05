@@ -32,12 +32,10 @@ let FIND = null; const F = () => FIND || (FIND = require("./find")(app));      /
 require("./danger").note("The search lists (Find: the names of every file on the drives you listed) are in that settings folder, so they stay too.");
 
 const APP = "aGoldenStorage";
-const RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldenstorage-public/releases/latest";
+const RELEASES = "https://github.com/SirGoldenTaco/agoldenstorage-public/releases/latest";
 const EXE_NAME = process.platform === "linux" ? "aGoldenStorage.AppImage" : "aGoldenStorage.exe";          // the file to download from a release
 const WIN = process.platform === "win32";
 
-let token = "";
-try { token = JSON.parse(fs.readFileSync(path.join(__dirname, "update-config.json"), "utf8")).token || ""; } catch {}
 let exeAssetUrl = null;
 let win = null;
 
@@ -238,21 +236,17 @@ ipcMain.handle("st", async (e, name, args) => {
 /* ------------------------------------------------------------------ updates from the GitHub release */
 const parts = (v) => String(v).replace(/^v/, "").split(".").map((x) => parseInt(x, 10) || 0);
 function newer(a, b) { const x = parts(a), y = parts(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; }
-const ghHeaders = (accept) => ({ Accept: accept, ...(token ? { Authorization: "Bearer " + token } : {}), "User-Agent": APP + "-Windows", "X-GitHub-Api-Version": "2022-11-28" });
 ipcMain.handle("update-check", async () => {
-  const current = app.getVersion();
-  
+  const current = app.getVersion(), page = RELEASES;
+  // the newest version from where the release page's address points (not counted against GitHub's hourly limit)
   try {
-    const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
-    // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
-    // 60 checks an hour per network), no release right now (one being published), or a refused key
-    if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
-      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, keyed: !!token, current };
-    const rel = await res.json();
-    const latest = String(rel.tag_name || "").replace(/^v/, "");
-    const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);
-    exeAssetUrl = asset ? asset.url : null;
-    return { ok: true, current, latest, available: !!asset && newer(latest, current) };
+    const res = await fetch(page, { redirect: "manual", headers: { "User-Agent": APP } });
+    if (res.status === 429) return { ok: false, error: "rate-limit", reset: Math.floor(Date.now() / 1000) + (Number(res.headers.get("retry-after")) || 3600), current };
+    const loc = res.headers.get("location") || "", v = /\/releases\/tag\/v?([^/?#]+)$/.exec(loc);
+    if (!v) return { ok: false, error: res.status === 404 || /\/releases\/?$/.test(loc) ? "http-404" : "http-" + res.status, current };
+    const latest = v[1];
+    exeAssetUrl = page.replace(/\/releases\/latest$/, "/releases/download/v" + latest + "/" + EXE_NAME);          // the plain download link (not counted either)
+    return { ok: true, current, latest, available: newer(latest, current) };
   } catch { return { ok: false, error: "network", current }; }
 });
 ipcMain.handle("update-install", async (e) => {
@@ -260,7 +254,7 @@ ipcMain.handle("update-install", async (e) => {
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   try {
-    let res = await fetch(exeAssetUrl, { headers: ghHeaders("application/octet-stream"), redirect: "manual" });
+    let res = await fetch(exeAssetUrl, { headers: { "User-Agent": APP }, redirect: "manual" });          // the plain download link: no key, not counted
     if (res.status >= 300 && res.status < 400) res = await fetch(res.headers.get("location"));
     if (!res.ok) return { ok: false, error: "http-" + res.status };
     const total = Number(res.headers.get("content-length")) || 0;

@@ -1,6 +1,6 @@
 /* Shared page code.
  * The page sets window.APPCFG = {name, key} before loading this file and gives the
- * elements #upd (update bar) and #signin (sign-in card). */
+ * elements #upd (update bar). */
 "use strict";
 const CFG = window.APPCFG;
 const $ = (id) => document.getElementById(id);
@@ -34,26 +34,10 @@ const store = {
   },
 };
 
-/* ---------------------------------------------------------------- error log (kept on this device only) */
-const LOG_URL = "", LOG_KEY = "";
-let logBuf = [], logTimer = null, appVersion = "";
-function alog(line, urgent) {
-  const d = new Date(), z = (n) => String(n).padStart(2, "0");
-  logBuf.push(d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()) + "  " + String(line).slice(0, 3000));
-  if (logBuf.length > 300) logBuf.splice(0, logBuf.length - 300);
-  clearTimeout(logTimer); logTimer = setTimeout(() => flushLog(urgent), urgent ? 500 : 15000);
-}
-function flushLog(urgent) {
-  if (!LOG_URL) return;
-  if (!logBuf.length) return;
-  const lines = logBuf.splice(0);
-  fetch(LOG_URL, { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ app: CFG.key, device: NATIVE.kind === "a" ? "Android" : NATIVE.kind === "e" ? "Windows" : "browser", version: appVersion, lines, urgent: !!urgent }) })
-    .catch(() => { logBuf = lines.concat(logBuf).slice(-300); });
-}
-addEventListener("error", (e) => alog("JS error: " + (e.message || "") + " at " + (e.filename || "").split("/").pop() + ":" + e.lineno, true));
-addEventListener("unhandledrejection", (e) => alog("Unhandled: " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason), true));
-document.addEventListener("visibilitychange", () => { if (document.hidden) flushLog(); });
+/* ---------------------------------------------------------------- error log: none in this copy */
+let appVersion = "";
+addEventListener("error", (e) => {});
+addEventListener("unhandledrejection", (e) => {});
 
 /* ---------------------------------------------------------------- the app around the page (Windows or Android) */
 let cbSeq = 0; const cbs = {};
@@ -110,10 +94,9 @@ function updBtnFlash(text, ms) {
 // why an update check didn't work, in plain words (the Windows side says which: GitHub's hourly limit, no release, a refused key)
 function updWhy(r) {
   const e = r.error || "";
-  if (e === "no-token") return "Update checks aren't set up in this build.";
-  if (e === "rate-limit") return "GitHub's limit on update checks from this network is reached for now. Try again in an hour.";
+  if (e === "rate-limit") { const t = r.reset ? new Date(r.reset * 1000) : null; return "GitHub's hourly limit is reached for now. Try again" + (t ? " at " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : " in an hour") + "."; }
   if (e === "http-404") return "GitHub has no release to check right now (a new version may be being published). Try again in a few minutes.";
-  if (/^http-(401|403)$/.test(e)) return r.keyed === false ? "GitHub refused the update check for now. Try again later." : "GitHub refused the update check. The app's update key may have expired.";
+  if (/^http-(401|403)$/.test(e)) return "GitHub refused the update check for now. Try again later.";
   return "Couldn't check for updates. Check your connection.";
 }
 async function checkUpdates(manual) {
@@ -138,7 +121,7 @@ async function installUpdate() {
   updUI.busy = false; updUI.go.disabled = false; if (updUI.btn) updUI.btn.disabled = false;
   if (!r || !r.ok) { if (updUI.btn) updBtnFlash("Couldn't download it", 4000); showUpd(r && r.error === "permission" ? "Allow " + CFG.name + " to install apps in the screen that opened, then tap Update again." : r && r.error === "not-portable" ? "Updates install by themselves only from " + CFG.name + ".exe." : "The update couldn't be downloaded. Try again later.", "avail"); return; }
   showUpd(NATIVE.kind === "e" ? "Installing. " + CFG.name + " will reopen in a moment." : "Opening the installer…");
-  alog("installing update " + updUI.latest, true);
+
 }
 window.__updateProgress = (pct) => { if (updUI.busy) { showUpd("Downloading the update… " + pct + "%", "busy"); if (updUI.btn) updUI.btn.textContent = "Downloading… " + pct + "%"; } };
 const agAutoCheck = () => { try { return localStorage.getItem("ag-autocheck") === "1"; } catch (e) { return false; } };   // Settings → Updates: off unless turned on
@@ -185,15 +168,14 @@ function pullToCheck() {
   });
 }
 
-const S = { token: "", user: "" };
-let onSignedIn = () => {}, onSignedOut = () => {};
+let onReady = () => {};
 
 /* ---------------------------------------------------------------- start-up */
-function boot(signedIn, signedOut) {
-  onSignedIn = signedIn; onSignedOut = signedOut || (() => {});
+function boot(ready) {
+  onReady = ready || (() => {});
   initUpdates();
   // dropping a file anywhere must never open it in place of the app
   ["dragover", "drop"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
-  onSignedIn();
-  alog("opened" + (NATIVE.kind === "a" ? " on Android" : NATIVE.kind === "e" ? " on Windows" : ""));
+  onReady();
+
 }

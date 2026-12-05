@@ -55,7 +55,7 @@ async function removePaths(paths, what) {
   const r = await st("remove", { paths, forGood: OPT.forGood });
   const n = r.done.length;
   toast(n ? "Removed " + n + " (" + fmtSize(r.freed) + ")." + (r.failed.length ? " " + r.failed.length + " couldn't be removed (in use or no permission)." : "") + (!OPT.forGood && !PHONE ? " Empty the " + (WIN() ? "Recycle Bin" : "Trash") + " (Clean up → Junk) to get the space back." : "") : "Nothing could be removed (in use or no permission).", !n, 8000);
-  alog("removed " + n + " (" + fmtSize(r.freed) + "), failed " + r.failed.length + (r.failed[0] ? " e.g. " + r.failed[0].e : ""));
+
   return r.done;
 }
 
@@ -155,7 +155,7 @@ async function scanHere(p) {
     if (DESK && OPT.findScan && window.FINDUI) FINDUI.changed();
     showScan(r, false); if (!r.stopped) loadSaved();
     SPACE.status((r.stopped ? "Stopped. Up to then: " : "Scan complete in " + ((Date.now() - t0) / 1000).toFixed(2) + " seconds · ") + r.files.toLocaleString() + " files in " + r.dirs.toLocaleString() + " folders, " + fmtSize(r.bytes) + roomLine(r.room) + (r.errors.length ? " · " + r.errors.length + " folder" + (r.errors.length > 1 ? "s" : "") + " couldn't be read" + (WIN() && !INFO.admin ? " (run as administrator to read them)" : PHONE && !INFO.root ? " (allow root to read them)" : "") : ""));
-    alog("scan " + r.files + " files " + fmtSize(r.bytes) + " in " + Math.round((Date.now() - t0) / 1000) + " s");
+
   } catch (e) { SPACE.status("The scan didn't work: " + plain(e)); }
   finally { $("scanStop").hidden = true; $("wzScan").disabled = false; progress.scan = null; }
 }
@@ -349,7 +349,7 @@ async function cleanJunk() {
   if (!ids.length && !nFiles) return;
   if (!(await ask("Clean " + names.join(", ") + "? " + (OPT.forGood ? "This is for good (Settings → Remove for good is on)." : "The files go to the " + (WIN() ? "Recycle Bin" : "Trash") + " (empty it to get the space back)."), "Clean", "Cancel"))) return;
   $("junkGo").disabled = true; $("junkMsg").textContent = "Cleaning…";
-  try { const r = jobOf(await st("junkCleanPick", { ids: [], files, toBin: !OPT.forGood })); toast("Freed " + fmtSize(r.freed) + " (" + r.removed.toLocaleString() + " files)." + (r.failed ? " " + r.failed.toLocaleString() + " were in use and stayed." : ""), false, 8000); alog("junk cleaned " + fmtSize(r.freed) + ", " + r.removed + " files, " + r.failed + " failed"); }
+  try { const r = jobOf(await st("junkCleanPick", { ids: [], files, toBin: !OPT.forGood })); toast("Freed " + fmtSize(r.freed) + " (" + r.removed.toLocaleString() + " files)." + (r.failed ? " " + r.failed.toLocaleString() + " were in use and stayed." : ""), false, 8000); }
   catch (e) { toast(plain(e), true); }
   for (const k of Object.keys(JF)) delete JF[k];
   loadJunk(); loadDrives();
@@ -478,7 +478,7 @@ async function findDupes() {
   const p = $("dupPath").value.trim(); if (!p) { toast("Choose a folder first.", true); return; }
   $("dupList").textContent = ""; $("dupMsg").textContent = "Looking…"; $("dupStop").hidden = false; $("dupGo").disabled = true;
   progress.dupes = (x) => { $("dupMsg").textContent = x.step + "… " + (x.total ? x.done + " / " + x.total : x.done.toLocaleString() + " files"); };
-  try { DUP = jobOf(await st("dupes", { path: p, minMB: OPT.dupMB })); drawDupes(); alog("duplicates: " + DUP.groups.length + " groups"); }
+  try { DUP = jobOf(await st("dupes", { path: p, minMB: OPT.dupMB })); drawDupes(); }
   catch (e) { $("dupMsg").textContent = plain(e); }
   finally { $("dupStop").hidden = true; progress.dupes = null; }
 }
@@ -572,7 +572,7 @@ async function linkDupes() {
   let r; try { r = await st("hardlink", { pairs }); } catch (e) { toast(plain(e), true); return; }
   const n = r.done.length;
   toast(n ? "Replaced " + n + " with hard links (" + fmtSize(r.freed) + " freed)." + (r.failed.length ? " " + r.failed.length + " weren't: " + r.failed[0].e + "." : "") : "None was replaced: " + (r.failed[0] ? r.failed[0].e : "nothing to do") + ".", !n, 9000);
-  alog("hard links: " + n + " (" + fmtSize(r.freed) + "), failed " + r.failed.length + (r.failed[0] ? " e.g. " + r.failed[0].e : ""));
+
   if (n) { const g = new Set(r.done); for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); loadDrives(); }
 }
 async function removeChecked(box, after) {
@@ -653,7 +653,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   if (DESK) $("winCard").hidden = false;      // Settings → Window: the tray and start switches
   initUpdates();
   ["dragover", "drop"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
-  alog("opened" + (DESK ? " on " + (/Linux/.test(navigator.userAgent) ? "Linux" : "Windows") : ""));
+
   if (!DESK && !PHONE) { $("drives").appendChild(el("div", "empty", "Open this in the aGoldenStorage app.")); return; }
   try { INFO = Object.assign(INFO, await st("info")); } catch (e) { toast(plain(e), true); }
   if (bindSettings.read) bindSettings.read();

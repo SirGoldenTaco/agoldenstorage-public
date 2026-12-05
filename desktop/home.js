@@ -20,7 +20,7 @@ const NOTE = "moved-from.txt";
 
 let root = "";
 /** The app's own name for its folder: the plain name, the same for your own copy and any other copy (a test copy keeps "Test") */
-function appName() { return app.getName().replace(/ Private$/, ""); }
+function appName() { return app.getName(); }
 /** C:\Users\<you>\aGolden (or Documents\aGolden when that can't be made), ~/aGolden on Linux */
 function base() {
   const c = path.join(os.homedir(), "aGolden");
@@ -46,7 +46,7 @@ function list(d) {
   return out;
 }
 function oldPlaces() {
-  const names = [app.getName()];                     // "aGoldenX Private" / "aGoldenX" / "aGoldenX Test"
+  const names = [app.getName()];                     // "aGoldenX" / "aGoldenX Test"
   try { return names.map((n) => path.join(app.getPath("appData"), n)); } catch { return []; }   // %APPDATA% on Windows, ~/.config on Linux
 }
 const empty = (d) => { try { return !fs.readdirSync(d).some((n) => n !== NOTE && !SKIP.has(n)); } catch { return true; } };
