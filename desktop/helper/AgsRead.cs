@@ -2,6 +2,7 @@
 // It only READS: every folder and file under a folder, or on a whole NTFS drive, with the room each one really takes on
 // the disk (compression, sparse files, tiny files kept inside NTFS's own file table). It writes nothing and runs nothing.
 //   agsread.exe walk <folder> [name to skip right under it ...]   any user: asks Windows for each folder's list, with sizes
+//   agsread.exe drives                                           any user: each drive's letter, label, size, free room, kind and file system
 //   agsread.exe mft <drive or image> [name to skip ...]          administrator: reads the drive's file table directly
 //                                                                (like Everything / WizTree: a whole drive in seconds)
 // Output (UTF-8), one line each:  id \t parent \t flags \t size \t allocated \t modified(ms since 1970) \t name
@@ -30,14 +31,30 @@ static class AgsRead {
   static int Main(string[] a) {
     var w = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false), 1 << 20); w.NewLine = "\n"; o = w;
     try {
+      if (a.Length >= 1 && a[0] == "drives") { Drives(); o.Flush(); return 0; }
       for (int i = 2; i < a.Length; i++) skip.Add(a[i]);
       if (a.Length >= 2 && a[0] == "walk") Walk(a[1]);
       else if (a.Length >= 2 && a[0] == "mft") Mft(a[1]);
-      else { o.WriteLine("error usage: walk <folder> | mft <drive>"); o.Flush(); return 2; }
+      else { o.WriteLine("error usage: walk <folder> | mft <drive> | drives"); o.Flush(); return 2; }
       o.WriteLine("end " + count); o.Flush(); return 0;
     } catch (Exception e) {
       o.WriteLine("error " + e.Message.Replace("\r", " ").Replace("\n", " ")); o.Flush(); return 1;
     }
+  }
+
+  // ------------------------------------------------------------------ drives: any user; what Windows says about each drive
+  // one line each:  d \t letter (C:\) \t label \t size \t free for this user \t kind (2 removable, 3 disk, 4 network, 5 CD) \t file system (NTFS, FAT32, exFAT ...)
+  static void Drives() {
+    o.WriteLine("ok drives");
+    foreach (var d in DriveInfo.GetDrives()) {
+      try {
+        if (!d.IsReady || d.TotalSize <= 0) continue;
+        string label = ""; try { label = d.VolumeLabel ?? ""; } catch { }
+        string fmt = ""; try { fmt = d.DriveFormat ?? ""; } catch { }
+        o.WriteLine("d\t" + d.Name + "\t" + label.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' ') + "\t" + d.TotalSize + "\t" + d.AvailableFreeSpace + "\t" + (int)d.DriveType + "\t" + fmt);
+      } catch { }
+    }
+    o.WriteLine("end 0");
   }
 
   static long Ms(long filetime) { return filetime <= 0 ? 0 : filetime / 10000 - 11644473600000L; }

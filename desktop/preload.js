@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("native", {
   version: () => ipcRenderer.invoke("app-version"),
@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld("native", {
   onUpdateProgress: (cb) => ipcRenderer.on("update-progress", (_e, pct) => cb(pct)),
   // everything aGoldenStorage does: st("scan", {path}), st("junk"), st("remove", {paths})…
   st: (name, args) => ipcRenderer.invoke("st", name, args),
+  // the path of a file or folder dropped on the window (Split)
+  pathOf: (file) => { try { return webUtils && webUtils.getPathForFile ? webUtils.getPathForFile(file) : (file && file.path) || ""; } catch { return ""; } },
   onProgress: (cb) => { const f = (_e, kind, p) => cb(kind, p); ipcRenderer.on("st-progress", f); return () => ipcRenderer.removeListener("st-progress", f); },
 });
 contextBridge.exposeInMainWorld("trayOpt", (v) => ipcRenderer.invoke("tray-opt", v));

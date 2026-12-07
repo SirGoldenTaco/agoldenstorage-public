@@ -586,10 +586,11 @@ let tab = "space";
 function show(t) {
   tab = t;
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.tab === t);
-  for (const s of ["space", "find", "clean", "set"]) $("tab-" + s).hidden = s !== t;
+  for (const s of ["space", "find", "clean", "split", "set"]) $("tab-" + s).hidden = s !== t;
+  if (t === "split" && window.SPUI) SPUI.shown();
   if (t === "find" && window.FINDUI) FINDUI.shown();
   if (t === "clean" && !JUNK.length && cleanTab === "junk") loadJunk();
-  if (t === "space") applyLevel(); else document.body.classList.toggle("wzwide", t === "find" && !PHONE);      // Find gets the whole width too
+  if (t === "space") applyLevel(); else document.body.classList.toggle("wzwide", (t === "find" || t === "split") && !PHONE);      // Find gets the whole width too
   window.scrollTo(0, 0);
 }
 window.goBack = () => {                 // Android Back: up one folder in the map, then back to the first tab

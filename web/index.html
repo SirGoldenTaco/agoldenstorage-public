@@ -152,6 +152,38 @@
   .fdhelp table{border-collapse:collapse;font-size:13px}.fdhelp td{padding:3px 10px 3px 0;vertical-align:top}.fdhelp code{color:var(--gold);white-space:nowrap}
   .fddrive{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.fddrive:last-child{border-bottom:0}
   .fddrive .t{flex:1 1 220px}.fddrive small{display:block;color:var(--dim)}
+/* split-css: the Split tab (web/split.js) */
+#tab-split{--spbad:var(--bad,#ff7b72);--spgood:var(--good,#56d364)}
+#tab-split .sph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}#tab-split .spt{font-size:16px}#tab-split .spgrow{flex:1}
+#tab-split .spsteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#tab-split .spsteps{align-items:stretch}#tab-split .spsteps>span{border:1px solid var(--line);padding:7px 10px;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px}
+#tab-split .spsteps>span{display:flex;align-items:center;gap:6px;margin:0}#tab-split .spsteps>span>span{overflow:hidden;text-overflow:ellipsis}#tab-split .spsteps>span.spon{border-color:var(--gold);color:var(--text);font-weight:700}#tab-split .spsteps>span.spok{color:var(--spgood)}#tab-split .spsteps>span.go{cursor:pointer}#tab-split .spsteps>span.go:hover{border-color:var(--gold)}
+#tab-split .spgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:10px;align-items:start}
+#tab-split .spside .card+.card{margin-top:10px}#tab-split .spbody>div>.card+.card,#tab-split .spbody>.card+.card{margin-top:10px}
+#tab-split .spdrop{border:1px dashed var(--line);border-radius:12px;padding:22px 16px;text-align:center}#tab-split .spdrop.over{border-color:var(--gold);background:rgba(227,179,65,.06)}#tab-split .spdrop .acts{justify-content:center}
+#tab-split .sprow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}#tab-split .spsum{display:block;margin-top:10px;color:var(--gold)}
+#tab-split .sperr{margin-top:8px;color:var(--spbad);font-size:14px}#tab-split .spokt{margin-top:8px;color:var(--spgood);font-size:14px}
+#tab-split .spplaces{margin-top:10px}
+#tab-split .spd{display:grid;grid-template-columns:18px minmax(120px,1.1fr) minmax(70px,1.2fr) 190px 76px 34px;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);cursor:pointer}
+#tab-split .spd.off{opacity:.45;cursor:default}#tab-split .spd .nm{min-width:0;display:flex;flex-direction:column;text-align:left;align-items:flex-start}#tab-split .spd .nm>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tab-split .spd small{color:var(--dim);font-size:12.5px}
+#tab-split .spd .fr{text-align:right;white-space:nowrap}#tab-split .spd .pn{text-align:right;color:var(--gold);font-size:13px;white-space:nowrap}#tab-split .spd input.pn{width:70px;padding:5px 6px}#tab-split .spd button{padding:3px 8px}
+#tab-split .spck{width:16px;height:16px;border:1.5px solid var(--dim);border-radius:3px;flex:none}#tab-split .spck.on{background:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--card)}
+#tab-split .spbar{height:10px;background:var(--well,#12141a);position:relative;overflow:hidden;border-radius:3px}#tab-split .spbar i{position:absolute;left:0;top:0;bottom:0;background:var(--dim);opacity:.55}#tab-split .spbar u{position:absolute;top:0;bottom:0;background:var(--gold)}
+#tab-split .spgo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;border:1px solid var(--gold);border-radius:12px;padding:10px 12px}#tab-split .spgo.bad{border-color:var(--spbad)}
+#tab-split .spgo>div{flex:1;min-width:160px;display:flex;flex-direction:column}#tab-split .spgo small{color:var(--dim)}#tab-split .spbig{padding:11px 30px;font-size:15px}
+#tab-split .spbigt{display:block;font-size:17px;margin:4px 0}
+#tab-split .spkv{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:3px 0;font-size:14px}#tab-split .spkv span{color:var(--dim)}#tab-split .spkv b{overflow-wrap:anywhere;font-weight:600}
+#tab-split .mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;overflow-wrap:anywhere}#tab-split .good{color:var(--spgood)}#tab-split .badt{color:var(--spbad)}
+#tab-split .spset{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}#tab-split .spset:hover{background:rgba(127,127,127,.08)}#tab-split .spset.hid{opacity:.5}
+#tab-split .spset .nm{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:0}#tab-split .spset .nm>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tab-split .spset small{color:var(--dim);font-size:12.5px}
+#tab-split .spset .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--spgood)}#tab-split .spset .dot.bad{background:var(--spbad)}#tab-split .spset .st{white-space:nowrap}#tab-split .spset .st.ok{color:var(--spgood)}#tab-split .spset .st.bad{color:var(--spbad)}
+#tab-split .spset button{padding:3px 9px}#tab-split .spsets>.kv{margin-top:10px}
+#tab-split .spparts{max-height:46vh;overflow:auto;padding:6px 10px}#tab-split .spp{display:grid;grid-template-columns:48px minmax(0,1fr) 84px 110px;gap:10px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px}
+#tab-split .spp.hd{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.07em;font-weight:700;position:sticky;top:-6px;background:var(--card)}
+#tab-split button.spdan{color:var(--spbad);border-color:var(--spbad)}
+#tab-split .spwhere{margin-top:6px}#tab-split .sw .t small{display:block;color:var(--dim);font-weight:400}
+@media (max-width:900px){#tab-split .spgrid{grid-template-columns:minmax(0,1fr)}#tab-split .spsteps{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-split .spd{grid-template-columns:18px minmax(0,1fr) 76px 34px}#tab-split .spd .spbar,#tab-split .spd .fr{display:none}}
+/* /split-css */
 </style>
 <script>/* AMOLED: on a phone the dark background becomes pure black (those pixels switch off) */if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("amoled")</script><style>html.amoled{--bg:#000;--card:#0c0d10;--card2:#15171b}html.amoled,html.amoled body{background-color:#000}</style>
 <!-- aGolden UI standard: the same settings rows, section headings, inner-screen Back and Display card in every aGolden app. Same block in every app. -->
@@ -266,6 +298,163 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
 })();
 </script>
+<!-- aGolden languages: every text of the app comes from one file per language (lang/<code>.json, plus the shared
+     parts in lang/kit/<code>.json), so a new language is one new file. Same block in every aGolden app, in <head>.
+     The English text is the key: {"Settings": "Réglages", "{1} min ago": "il y a {1} min"}. Text on the page is
+     swapped as it appears (nothing to change in the app's code); {1} {2}… stand for the parts that change (numbers,
+     names). Code that makes text outside the page (pop-ups, files) uses agI18n.t("…", a, b).
+     The language: what you picked in Settings → Language or the Start setup, else the same as Windows / the phone, else
+     English. Nothing is downloaded: the files are inside the app. -->
+<script id="ag-i18n" data-langs="en,fr,es,de,pt-BR,it,nl,pl,ru,uk,tr,ja,ko,zh-CN,zh-TW">
+(function () {
+  var S = document.currentScript, LANGS = String(S && S.getAttribute("data-langs") || "en").split(",").filter(Boolean);
+  var NAMES = { en: "English", fr: "Français", es: "Español", de: "Deutsch", it: "Italiano", pt: "Português", "pt-BR": "Português (Brasil)", nl: "Nederlands", pl: "Polski",
+    ru: "Русский", uk: "Українська", tr: "Türkçe", ja: "日本語", ko: "한국어", "zh-CN": "简体中文", "zh-TW": "繁體中文", sv: "Svenska", da: "Dansk", nb: "Norsk", fi: "Suomi",
+    cs: "Čeština", hu: "Magyar", ro: "Română", el: "Ελληνικά", id: "Bahasa Indonesia", vi: "Tiếng Việt", th: "ไทย", hi: "हिन्दी", ar: "العربية", he: "עברית" };
+  var KEY = "ag-lang";
+  var pick = function () { var v = "auto"; try { v = localStorage.getItem(KEY) || "auto"; } catch (e) {} return v; };
+  // "Same as Windows / the phone": the first of its languages this app has (fr-CA → fr, zh-Hant → zh-TW, pt-PT → pt)
+  function fromSystem() {
+    var want = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
+    for (var i = 0; i < want.length; i++) {
+      var w = String(want[i] || ""), lo = w.toLowerCase(), base = lo.split("-")[0];
+      if (base === "zh") { var tw = /hant|tw|hk|mo/.test(lo) ? "zh-TW" : "zh-CN"; if (LANGS.indexOf(tw) >= 0) return tw; continue; }
+      for (var k = 0; k < LANGS.length; k++) if (LANGS[k].toLowerCase() === lo) return LANGS[k];
+      if (base === "pt" && LANGS.indexOf("pt-BR") >= 0 && (lo === "pt-br" || LANGS.indexOf("pt") < 0)) return "pt-BR";
+      if (base === "no" || base === "nn") base = "nb";
+      for (k = 0; k < LANGS.length; k++) if (LANGS[k].toLowerCase().split("-")[0] === base) return LANGS[k];
+    }
+    return "en";
+  }
+  var chosen = pick(), CODE = chosen !== "auto" && LANGS.indexOf(chosen) >= 0 ? chosen : fromSystem();
+  function load(p) { try { var x = new XMLHttpRequest(); x.open("GET", p, false); x.overrideMimeType("application/json"); x.send(); if (x.status === 200 || x.status === 0 && x.responseText) return JSON.parse(x.responseText); } catch (e) {} return {}; }
+  var D = {}, PAT = [];
+  if (CODE !== "en") {
+    var a = load("lang/kit/" + CODE + ".json"), b = load("lang/" + CODE + ".json"), k2;
+    for (k2 in a) D[k2] = a[k2]; for (k2 in b) D[k2] = b[k2];
+    for (k2 in D) if (/\{\d\}/.test(k2) && k2.charAt(0) !== "_") {
+      // "{1} min ago" → /^(.+?) min ago$/ ; the parts keep their place in the other language ("il y a {1} min")
+      var re = "^" + k2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\{(\d)\\\}/g, "([\\s\\S]*?)") + "$";
+      try { PAT.push([new RegExp(re), k2, (k2.match(/\{\d\}/g) || []).map(function (m) { return +m.charAt(1); })]); } catch (e) {}
+    }
+  }
+  PAT.sort(function (a, b) { return b[1].replace(/\{\d\}/g, "").length - a[1].replace(/\{\d\}/g, "").length; });     // the most specific first
+  var norm = function (s) { return String(s).replace(/\s+/g, " ").trim(); };
+  function fill(tr, vals) { return tr.replace(/\{(\d)\}/g, function (m, n) { return vals[n] != null ? vals[n] : m; }); }
+  function look(s, depth) {
+    var n = norm(s); if (!n || CODE === "en") return null;
+    if (Object.prototype.hasOwnProperty.call(D, n)) return D[n];
+    depth = depth || 0;
+    // several sentences in one text, built from parts ("Windows recorded… (Display event 4101). Video memory was full…"):
+    // each sentence on its own, used only when every one of them has a line (a pattern would otherwise swallow the rest)
+    if (!depth) { var ss = n.split(/(?<=[.!?”)])\s+(?=[A-Z“])/); if (ss.length > 1) { var outS = [], all = true;
+      for (var q = 0; q < ss.length && all; q++) { var tq = look(ss[q], 1); if (tq == null) all = false; else outS.push(tq); } if (all) return outS.join(" "); } }
+    for (var i = 0; i < PAT.length; i++) {
+      var m = PAT[i][0].exec(n); if (!m) continue;
+      // each part is translated too: by its own line, or (two levels deep at most) by a pattern of its own ("Today 1:49 AM · played 1 h 0 min")
+      var vals = {}; PAT[i][2].forEach(function (num, j) { var v = m[j + 1], w = null; if (Object.prototype.hasOwnProperty.call(D, v)) w = D[v]; else if (depth < 2 && /[A-Za-z]{2}/.test(v)) w = look(v, depth + 1); vals[num] = w != null ? w : v; });
+      return fill(D[PAT[i][1]], vals);
+    }
+    return null;
+  }
+  /* t("Saved {1} files", 3) — for text that isn't on the page (pop-ups, files, notifications) */
+  function t(s) { var vals = {}; for (var i = 1; i < arguments.length; i++) vals[i] = arguments[i]; s = String(s); var key = norm(s);
+    var tr = CODE !== "en" && Object.prototype.hasOwnProperty.call(D, key) ? D[key] : key;
+    return s.match(/^\s*/)[0] + fill(tr, vals) + (key ? s.match(/\s*$/)[0] : ""); }        // spaces around it stay (it's often joined to more text)
+  var SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|KBD|SAMP|NOSCRIPT)$/;
+  var ATTRS = ["placeholder", "title", "aria-label", "alt", "data-tip"];
+  function skipEl(e) { for (var x = e; x && x.nodeType === 1; x = x.parentNode) { if (SKIP.test(x.tagName) || x.isContentEditable || x.hasAttribute("data-no-t") || x.getAttribute("translate") === "no") return true; } return false; }
+  function doText(n) {
+    if (n.__agT === n.nodeValue) return;                         // already done (this exact text)
+    var v = n.nodeValue; if (!v || !/[A-Za-z]/.test(v)) return;
+    var p = n.parentNode; if (!p || skipEl(p)) return;
+    var tr = look(v); if (tr == null) { n.__agT = v; return; }
+    var lead = v.match(/^\s*/)[0], tail = v.match(/\s*$/)[0];
+    // the English stays on the element (data-agen), for code that looks for a button by its words
+    if (p.childNodes.length === 1) { try { p.setAttribute("data-agen", norm(v)); } catch (e) {} }
+    n.nodeValue = lead + tr + tail; n.__agT = n.nodeValue;
+  }
+  function doEl(e) {
+    if (skipEl(e)) return;
+    for (var i = 0; i < ATTRS.length; i++) { var a = ATTRS[i], v = e.getAttribute(a); if (v && e["__agA" + a] !== v) { var tr = look(v); if (tr != null) e.setAttribute(a, tr); e["__agA" + a] = e.getAttribute(a); } }
+    if (e.tagName === "INPUT" && /^(button|submit|reset)$/i.test(e.type) && e.value && e.__agV !== e.value) { var tv = look(e.value); if (tv != null) e.value = tv; e.__agV = e.value; }
+  }
+  function walk(root) {
+    if (CODE === "en" || !root) return;
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+    if (root.nodeType === 1) { if (skipEl(root)) return; doEl(root); }
+    var w = document.createTreeWalker(root, 5 /* elements + text */, null), n;
+    while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else if (!SKIP.test(n.tagName)) doEl(n); }
+  }
+  // dates and numbers follow the language picked in the app (not only Windows' own): "24 nov. 02:00" in French
+  if (CODE !== "en") { try { var LOC = CODE; [[Date.prototype, ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]], [Number.prototype, ["toLocaleString"]]].forEach(function (pp) { pp[1].forEach(function (nm) { var orig = pp[0][nm]; pp[0][nm] = function (loc, o) { return orig.call(this, loc == null || (Array.isArray(loc) && !loc.length) ? LOC : loc, o); }; }); }); } catch (e) {} }
+  var RTL = /^(ar|he|fa|ur)$/.test(CODE.split("-")[0]);
+  document.documentElement.lang = CODE; if (RTL) document.documentElement.dir = "rtl";
+  if (CODE !== "en") {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === "characterData") doText(m.target);
+        else if (m.type === "attributes") { if (m.target.nodeType === 1) doEl(m.target); }
+        else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS.concat(["value"]) });
+    if (document.readyState !== "loading") walk(document.body); else document.addEventListener("DOMContentLoaded", function () { walk(document.body); document.title = t(document.title); });
+  }
+  /* a whole text (a summary, a report to copy or save): line by line, and "Label: value" lines by their label */
+  function text(s) {
+    if (CODE === "en" || s == null) return s;
+    return String(s).split("\n").map(function (line) {
+      var m = line.match(/^(\s*[-•*#=]*\s*)(.*?)(\s*)$/), lead = m[1], body = m[2], tail = m[3]; if (!body) return line;
+      var nb = norm(body); if (Object.prototype.hasOwnProperty.call(D, nb)) return lead + D[nb] + tail;
+      var kv = body.match(/^([^:]{2,60}):(\s+)(.*)$/);
+      if (kv && Object.prototype.hasOwnProperty.call(D, norm(kv[1]))) { var v = look(kv[3]); return lead + D[norm(kv[1])] + (CODE === "fr" ? " :" : ":") + kv[2] + (v != null ? v : kv[3]) + tail; }
+      var tr = look(body); if (tr != null) return lead + tr + tail;
+      return line;
+    }).join("\n");
+  }
+  var EN_NAMES = { en: "English", fr: "French", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", "pt-BR": "Brazilian Portuguese", nl: "Dutch", pl: "Polish", ru: "Russian", uk: "Ukrainian",
+    tr: "Turkish", ja: "Japanese", ko: "Korean", "zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese", sv: "Swedish", da: "Danish", nb: "Norwegian", fi: "Finnish", cs: "Czech", hu: "Hungarian",
+    ro: "Romanian", el: "Greek", id: "Indonesian", vi: "Vietnamese", th: "Thai", hi: "Hindi", ar: "Arabic", he: "Hebrew" };
+  var listeners = [];
+  window.tl = t;          // the app's own code: tl("Saved {1} files", n)
+  window.agI18n = {
+    code: CODE, chosen: chosen, langs: LANGS.map(function (c) { return { code: c, name: NAMES[c] || c, en: EN_NAMES[c] || c }; }),      // name: in its own language; en: in English (for searching)
+    t: t, look: look, text: text, many: LANGS.length > 1, rtl: RTL, english: EN_NAMES[CODE] || CODE,
+    /* for an AI: the sentence that asks it to answer in the chosen language ("" in English) */
+    answerIn: function () { return CODE === "en" ? "" : " Write your whole answer in " + (EN_NAMES[CODE] || CODE) + "."; },
+    /* "auto" = same as Windows / the phone. The page opens again in that language (what's on screen stays). */
+    set: function (c) { try { if (c === "auto") localStorage.removeItem(KEY); else localStorage.setItem(KEY, c); } catch (e) {}
+      listeners.forEach(function (f) { try { f(c); } catch (e) {} });
+      if ((c === "auto" ? fromSystem() : c) !== CODE) {
+        // the page opens again in the new language: remember the tab that was open and how far it was scrolled, so the
+        // user stays where the choice was made (Settings) and isn't sent back to the first tab
+        try { var on = document.querySelector("[data-tab].on,[data-tab].active,[data-tab][aria-selected=true]");
+          sessionStorage.setItem("ag-lang-back", JSON.stringify({ tab: on ? on.getAttribute("data-tab") : "", y: window.scrollY || 0 })); } catch (e) {}
+        location.reload();
+      } else { window.agI18n.chosen = c; } },
+    onSet: function (f) { listeners.push(f); },
+    systemName: function () { var c = fromSystem(); return NAMES[c] || c; }
+  };
+  // the app's own side (pop-ups, tray menu, files it writes) is told the language too
+  try { if (typeof window.trayOpt === "function") window.trayOpt({ __x: "lang", v: CODE }); } catch (e) {}
+  try { if (window.AGLang && window.AGLang.set) window.AGLang.set(CODE); } catch (e) {}
+})();
+
+/* after a language change: back to the tab (and the place) where the choice was made */
+(function () {
+  var b = null; try { b = JSON.parse(sessionStorage.getItem("ag-lang-back") || "null"); sessionStorage.removeItem("ag-lang-back"); } catch (e) {}
+  if (!b) return;
+  function go() { setTimeout(function () {
+    var t = b.tab && document.querySelector('[data-tab="' + String(b.tab).replace(/[^\w-]/g, "") + '"]');
+    if (t && !/\b(on|active)\b/.test(t.className)) t.click();
+    setTimeout(function () { window.scrollTo(0, b.y || 0); }, 350);
+  }, 150); }
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+})();
+</script>
+
 <!-- aGolden start setup, first paint: the app's screen stays hidden until the start setup is up (only the first time
      and once after an update); the start setup block at the end of the page does the rest -->
 <script id="ag-setup-early">try{if(localStorage.getItem("ag-setup-done")!=="1"&&!/[?&]editor=/.test(location.search))document.documentElement.classList.add("agsu-wait")}catch(e){}</script>
@@ -279,6 +468,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   <button type="button" data-tab="space" class="on">Space</button>
   <button type="button" data-tab="find" id="tabFind">Find</button>
   <button type="button" data-tab="clean">Clean up</button>
+  <button type="button" data-tab="split" id="tabSplit">Split</button>
   <button type="button" data-tab="set">Settings</button>
 </div>
 
@@ -423,6 +613,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   </div>
 </section>
 
+<section id="tab-split" hidden></section>
 <section id="tab-set" hidden>
   <div class="card">
     <div class="sec" style="margin-top:0">Space view</div>
@@ -472,6 +663,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 <script src="space.js"></script>
 <script src="app.js"></script>
 <script src="find.js"></script>
+<script src="split.js"></script>
 <!-- aGolden text size: Ctrl + / Ctrl - / Ctrl 0, Ctrl + mouse wheel, and the A− A+ buttons. Same block in every aGolden app. -->
 <style>
 .agts{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px auto 14px;padding:8px 12px;font:600 13px/1.2 system-ui,sans-serif;color:#b9ad95;width:max-content;max-width:100%;border:1px solid rgba(227,179,65,.22);border-radius:999px;background:rgba(227,179,65,.06)}
@@ -679,7 +871,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       if (!t || re.test(t) || /^v(?:ersion)?\s*\d+(?:\.\d+)+$/i.test(t)) continue;
       e.style.display = ""; e.removeAttribute("data-agver"); par = e.parentNode;
       if (par && par.hasAttribute && par.hasAttribute("data-agverp")) { par.style.display = ""; par.removeAttribute("data-agverp"); } }
-    if (ver) { d.querySelector(".agv").textContent = "v" + ver; d.querySelector(".agv").style.display = ""; }
+    if (ver) { var av = d.querySelector(".agv"); if (av.textContent !== "v" + ver) av.textContent = "v" + ver; if (av.style.display) av.style.display = ""; }   // only when it changed: a rewrite each time woke the Settings sections, which woke this again (endless redraw, flicker)
   }
   /* Light or dark: from the colour actually behind the bar (the page's, or the window's when the page has none), checked
      again whenever the theme changes. On a light page the text is dark and the gold darker, so every part stays readable
@@ -710,6 +902,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span>' + m[1] + '<span class="agg" style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
       '<span class="agv" style="display:none;font-size:12px;font-weight:700;color:#e3b341;border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px"></span>' +
       '<span style="font-size:12px;font-weight:600;color:inherit;opacity:.7">' + PLAT + '</span>' +
+      '<span class="agdiv" aria-hidden="true" style="align-self:stretch;width:1px;min-height:22px;margin:0 8px 0 6px;background:rgba(128,128,128,.45);flex:none"></span>' +    // a line after the platform, so it isn't taken for a tab
       '<span class="agr" style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"></span>';
     d.firstChild.src = ICON;
     tone(d);
@@ -1697,7 +1890,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function go() {
     var st = document.createElement("style"); st.id = "ag-sections-css"; st.textContent = css; document.head.appendChild(st);
     run();
-    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
+    var t = 0; new MutationObserver(function (ms) { if (busy || t) return;
+      // changes only inside the name bar (top left) or the rolling aGoldenHub lines (bottom bar, Settings card) are not ours to redo
+      if (![].some.call(ms, function (m) { var n = m.target.nodeType === 1 ? m.target : m.target.parentNode; return !(n && n.closest && n.closest("#agname,#ag-hb,.agh-roll,.agh-box")); })) return;
+      t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("ag-setup-screen", function () { setTimeout(run, 0); });
     // a safety net for cards drawn while this block was busy: anything not dressed yet gets its turn
     var needs = function () { var r = root(); if (!r) return false;
@@ -1879,6 +2075,12 @@ details.card>summary::marker{content:""}
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
 })();
 </script>
+<script id="ag-div-center">/* the line after the platform name sits halfway between that name and the first tab, in every app and at any text size (owner 19:37) */
+(function(){function f(){for(const d of document.querySelectorAll(".agdiv")){const r=d.getBoundingClientRect();if(!r.height)continue;const k=(d.offsetHeight&&r.height/d.offsetHeight)||1,cur=parseFloat(d.dataset.sh||"0")*k,base=r.left-cur,y=r.top+r.height/2;
+let p=d.previousElementSibling;while(p&&!p.getBoundingClientRect().width)p=p.previousElementSibling;if(!p)continue;const pr=p.getBoundingClientRect().right;let nl=Infinity;
+for(const b of document.querySelectorAll("button,a,[role=tab],.tab,.tabs>*,nav>*")){if(d.contains(b)||b.contains(d))continue;const q=b.getBoundingClientRect();if(!q.width||q.top>y||q.bottom<y||q.left<base+1)continue;if(q.left<nl)nl=q.left;}
+if(!isFinite(nl)||nl-base>200){for(let x=base+r.width+2;x<base+200;x+=2){const e=document.elementFromPoint(x,y);if(!e||e===document.body||e===document.documentElement||e.contains(d))continue;const q=e.getBoundingClientRect();if(q.left>base+1){nl=q.left;break;}}}if(!isFinite(nl)||nl-base>200)continue;const sh=Math.max(-60,Math.min(60,((nl-(base+r.width))-(base-pr))/2))/k,v=String(Math.round(sh*10)/10);if(d.dataset.sh!==v){d.dataset.sh=v;d.style.transform="translateX("+v+"px)";}}}
+addEventListener("resize",f);addEventListener("load",f);setTimeout(f,300);setInterval(f,2000);})();</script>
 <!-- "Show AI features" (public copies only; added by the public maker, never in your own copies). Settings gets one switch
      at the top of its AI / Claude group, off at first. While it is off: the rest of that group, every ✨ / Claude button
      and line in the app are out of sight, every AI setting in that group is turned off, and nothing can reach an AI

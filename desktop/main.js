@@ -228,6 +228,8 @@ const calls = {
   show: async (_e, a) => { shell.showItemInFolder(String(a.path)); return true; },
   copyText: async (_e, a) => { await clipboard.writeText(String(a.text || "")); return true; },
 };
+/* the Split tab (desktop/split.js; the work is in splitcore.js) */
+Object.assign(calls, require("./split")(app, shell, dialog, () => win, job));
 ipcMain.handle("st", async (e, name, args) => {
   const f = calls[name]; if (!f) throw new Error("Unknown call " + name);
   return f(e, args || {});

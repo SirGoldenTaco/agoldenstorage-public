@@ -1,10 +1,22 @@
 # aGoldenStorage
 
-What takes room on your drives, and cleaning it up. For Windows and Linux. Everything stays on your computer: nothing
+What takes room on your drives, cleaning it up, and splitting a big file over several drives. For Windows and Linux. Everything stays on your computer: nothing
 is sent anywhere.
 
 > [!WARNING]
 > **Used the wrong way, this can delete files you need or break a program.** Cleaning sends files to the Recycle Bin (Linux: the Trash) by default, but **Remove for good** and **Replace with hard links** skip it, Windows deletes for good what the Recycle Bin can't take (files on a USB stick or a network drive, or too big for it), and as administrator it can clean Windows' own folders. aGoldenStorage never ticks anything for you. Read what each item is and how safe it is to remove before you clean, untick anything you're not sure about, and keep a backup of files you can't lose.
+
+## Languages
+
+[English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+
+15 languages: English, Français, Español, Deutsch, Português (Brasil), Italiano, Nederlands, Polski, Русский,
+Українська, Türkçe, 日本語, 한국어, 简体中文 and 繁體中文. All but English were translated with a local AI model and then
+checked: a few lines may stay in English or read a little stiffly. Corrections welcome (open an issue).
+
+The app opens in your device's language when it has it, in English otherwise. **Settings → Language** changes it any
+time: a menu you can fold, with a search box, each language written in its own name. Every text is in the app itself
+(`web/lang/`): nothing is translated online and nothing is downloaded.
 
 ## Special thanks
 
@@ -17,7 +29,7 @@ is sent anywhere.
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/storage-cleanup-dark.png"><img src="docs/screenshots/storage-cleanup-dark.png" width="420" alt="Clean up → Junk (nothing ticked)"></a><br><b>Clean up → Junk (nothing ticked)</b></td><td align="center" valign="top"><a href="docs/screenshots/storage-settings-dark.png"><img src="docs/screenshots/storage-settings-dark.png" width="420" alt="Settings (everything off)"></a><br><b>Settings (everything off)</b></td></tr>
-<tr><td align="center" valign="top"><a href="docs/screenshots/storage-space-dark.png"><img src="docs/screenshots/storage-space-dark.png" width="420" alt="Space (Detailed, a made-up folder)"></a><br><b>Space (Detailed, a made-up folder)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/storage-space-dark.png"><img src="docs/screenshots/storage-space-dark.png" width="420" alt="Space (Detailed, a made-up folder)"></a><br><b>Space (Detailed, a made-up folder)</b></td><td align="center" valign="top"><a href="docs/screenshots/storage-split-dark.png"><img src="docs/screenshots/storage-split-dark.png" width="420" alt="Split → where the parts go (made-up drives)"></a><br><b>Split → where the parts go (made-up drives)</b></td></tr>
 </table>
 
 <sub>The screenshots are the app's own interface made from this code, taken in a preview mode. Paths and files shown are made up (`C:\Users\You\…`).</sub>
@@ -126,6 +138,35 @@ hold); aGoldenStorage doesn't decide that.
 Not in aGoldenStorage: registry cleaning, removing preinstalled apps, System Restore points, Windows.old, the page file
 and the hibernation file. It doesn't touch any of those.
 
+## Split
+
+Cuts one big file, or a whole folder, into parts that can sit on several drives, and puts it back together later.
+The tab goes step by step: **what to split**, **part size**, **where the parts go**, then it splits. Nothing is sent anywhere.
+
+- **Part size**: 4 GB (just under what a FAT32 USB key or memory card can hold), 25 GB, **Fill each drive** (one part as big
+  as each ticked drive's free room allows), a number of equal parts, or your own size (from 1 MB).
+- **Where the parts go**: tick drives, or add folders. **By free space** fills the first one and goes on with the next,
+  **Evenly** takes turns, **By hand** lets you type how many parts each one gets. A yellow stretch on each drive's bar shows
+  the room the parts will take; 64 MB is always left free. Nothing is ticked for you.
+- **What is written**: on each drive, a folder `<name>.agsplit` with that drive's parts (`<name>.001`, `<name>.002`…) and a
+  small `agsplit.json` describing the whole set: its name, size and SHA-256 checksum, and each part's file name, size and
+  SHA-256 checksum. Names only: no folder, no drive and no user name is in it, so the parts can be given to someone else
+  as they are. The parts are plain slices: put end to end in order they are the file again, so they can be joined
+  without this app (`copy /b` on Windows, `cat` on Linux). A folder is cut as one standard `.tar` stream (never
+  written to the disk); links inside it are left out.
+- **Your split files**: the app remembers where it wrote parts and looks there by itself; **Look on all drives again** also
+  looks on every drive (folders named `….agsplit`, up to two folders deep). A drive that isn't plugged in shows as parts
+  missing, with where each one was last seen on this computer. Search box; ✕ hides one from the list (nothing is deleted).
+- **Join**: every part is read and compared with its checksum first; a missing or damaged part is named, with its place,
+  before anything is written. The result is compared with the original's checksum, and never written over something that
+  is already there. **Check the parts** does the reading without joining. **Join…** takes any part or `agsplit.json` you
+  point at.
+- **Options** (all off until you turn them on; also in Settings → Split): **Read the parts back after writing them**,
+  **Move the original to the Recycle Bin when done** (Linux: the Trash; only after every part was read back and matched,
+  otherwise the original is never touched), **Open the parts' folder when done**.
+- Stopping a split removes the parts written so far. **Delete the parts…** asks first.
+- Not there yet: a password, making it smaller first, a repair part, and moving parts between drives from the app.
+
 ## What works only as administrator
 
 Everything works without administrator rights. As administrator (close aGoldenStorage, right-click it and choose **Run as
@@ -173,6 +214,7 @@ While the app runs, it looks about twice a second for two small note files in it
   (`C:\Users\<you>\aGolden\aGoldenStorage\Settings`, Linux `~/aGolden/aGoldenStorage/Settings`). Files you choose to save go to
   `C:\Users\<you>\aGolden\aGoldenStorage\Files` (Linux `~/aGolden/aGoldenStorage/Files`) unless you pick another folder.
 - **Your files, only when you ask:** cleaning (Recycle Bin by default) and **Replace with hard links** (the ticked copies' own data is replaced).
+- **Split, only when you ask:** the parts and their `agsplit.json`, in a folder `<name>.agsplit` on each drive or folder you ticked; the joined file, where you choose. What the app remembers about them is in its `Settings` folder, on this computer only and sent nowhere (`split.json`): the folders where parts were written or found, the folders you added to the list, the split files you hid, and the folder each part was last seen in (so a part on a drive that isn't plugged in can be named with its place). **Delete the parts…** removes that set's notes too.
 - Start with Windows (only if you turn it on): one entry in the "run at sign-in" list of your Windows account.
 
 ## What it connects to
@@ -188,9 +230,9 @@ While the app runs, it looks about twice a second for two small note files in it
 
 ## Programs it starts
 
-No PowerShell and no script. On Windows: `agsread.exe` for each scan (the app's own reader, copied from the app into `C:\Users\<you>\aGolden\aGoldenStorage\bin` and checked against its SHA-256 before every start, built from
+No script, and Windows PowerShell only for **Force close** after your **Yes** (see Pop-ups and command windows). On Windows: `agsread.exe` for each scan (the app's own reader, copied from the app into `C:\Users\<you>\aGolden\aGoldenStorage\bin` and checked against its SHA-256 before every start, built from
 `desktop/helper/AgsRead.cs` with the C# compiler that comes with Windows: it only reads file sizes, without a window;
-with **Fast** and administrator rights it opens the drive read-only to read its file table), `net.exe session` once (does the app run as administrator?), `reg.exe query`
+with **Fast** and administrator rights it opens the drive read-only to read its file table) and when the Split tab lists the drives (`agsread.exe drives`: each drive's letter, name, size, free room and file system; nothing on the drives is opened), `net.exe session` once (does the app run as administrator?), `reg.exe query`
 (read-only, for Leftovers), both without a window, and, only when you choose to update, one visible command window
 ("Updating aGoldenStorage", announced first by an in-app pop-up) that waits for the app to close, puts the new .exe in place of the old one and starts it. On Linux: `df` (the drives) and `flatpak list` (for Leftovers).
 
@@ -223,6 +265,8 @@ in-app pop-up says so first, with what it does: while an update installs (**Upda
 **Install right away when I press Check for updates**: Windows' own command prompt waits for the app to close, puts the
 new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
 in the Danger zone (it finishes the job once the app has closed).
+
+**Force close** (offered when you open a second copy while one is already open): if the open copy runs as administrator and Windows refuses to close it, a pop-up says so and asks first. Only after **Yes** does the app start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows shows its own question) and close that copy; nothing else is run. **No** leaves everything as it is.
 
 The **Quit …?** question (shown when **Ask before quitting** is on) has a **Don't ask again** box: ticking it and pressing **Quit** turns **Ask before quitting** off, and Settings turns it back on. No other pop-up has such a box; the Danger zone and anything that moves or deletes files ask every time.
 

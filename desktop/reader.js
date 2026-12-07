@@ -75,6 +75,16 @@ function build(root, R) {
 
 exports.available = () => !!exe();
 exports.isDrive = isDrive;
+/* every drive as Windows describes it (the reader's "drives" mode: any user, reads nothing on the drives themselves):
+ * [{ path "E:\\", label, total, free, kind: disk|removable|network|cd, fs: "FAT32"…, fat }] or null when the reader isn't there */
+exports.drives = () => new Promise((done) => {
+  const x = exe(); if (!x) { done(null); return; }
+  require("child_process").execFile(x, ["drives"], { windowsHide: true, timeout: 20000, encoding: "utf8" }, (err, out) => {
+    const lines = String(out || "").split(/\r?\n/);
+    if (err || lines[0] !== "ok drives") { done(null); return; }
+    done(lines.filter((l) => l.startsWith("d\t")).map((l) => { const t = l.split("\t"); return { path: t[1], label: t[2] || "", total: +t[3], free: +t[4], kind: { 2: "removable", 3: "disk", 4: "network", 5: "cd" }[t[5]] || "disk", fs: t[6] || "", fat: /^FAT/i.test(t[6] || "") }; }).filter((d) => d.total > 0));
+  });
+});
 exports.tree = async (root, o) => {
   o = o || {}; if (!exe()) return null;
   const skip = o.skip || [];

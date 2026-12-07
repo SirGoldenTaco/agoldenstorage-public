@@ -34,6 +34,8 @@
       "find.js",
       "reader.js",
       "clean.js",
+      "split.js",
+      "splitcore.js",
       "icon.png",
       "web/**/*"
     ],
