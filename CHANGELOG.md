@@ -2,6 +2,24 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 1.10
+
+- **New Space screen:** on a wide window the drives sit on the left as cards with a bar (a click shows the saved scan or scans it), with the drive at a glance, its biggest folders and the scans kept; a tool row over the folder tree in the middle; the map on the right with the biggest files and the kinds of files under it. **Hide map** folds the map into a strip, the biggest files and kinds of files can each be hidden, and **Scan all drives** scans them one after the other. In Basic, the folder path above the map is a row of buttons that go back up. The map's text stays sharp at any text size, and the screen no longer flickers.
+- **Safer Leftovers:** never lists a folder with recent files inside, a Microsoft Store app's folder, a game folder in use, a folder a running program or a service runs from, or the game libraries of Epic, GOG, Ubisoft, EA and Xbox. The search runs in the background with its progress (the window stays usable), and **Stop** also works in the Steam part.
+- **Never removed, however the path is written:** a whole drive, and Windows' and your own user folders.
+- **Find:** forgetting a list sticks, and keeping lists up to date watches every drive (a second drive's change no longer stopped the first's).
+- **New: Settings → AI/Internet** (replaces the Claude card and the Show AI features switch). **Internet** starts off: while it's off nothing in the app goes online except update checks (their own switches). **Who answers ✨** starts at **Off**; besides Claude (your own key) you can now pick **OpenRouter** (your own key), **Other service** (an OpenAI-compatible address and key you type) or **On this PC (Ollama)** (nothing leaves your computer). **✨ Ask Claude** is now **✨ Ask AI**: it still shows exactly what is sent, and to which AI, before anything goes.
+- **New: Backup (off at first):** the save icon next to Settings. Copies of the app's settings go to a folder, a USB key or WebDAV / Nextcloud (only while Internet is on), each change, once a day or only when you press; **Lock with a password** encrypts the copy, **Compare** shows what a copy would change and **Bring back** restores it.
+- **New: Settings → Logs.** The app keeps a short list of its own errors on this computer only; nothing is sent. **Export my logs** saves a copy with personal details taken out and shows it to you first.
+- **New look, the same as the other aGolden apps:** the tabs as one row of joined buttons in the top row, Settings on the right. On a wide window Settings is a board: every group a card in 2 or 3 columns, one search on top that also finds near matches, Updates and the Danger zone across the bottom. **Where the app is** shows the .exe (AppImage) with **Show** and **Move…**.
+- **Start setup:** a path of steps you can jump along, each step's settings as large cards with what you changed and Undo; fewer, fuller pages, and Back and Next always in view.
+- **Check for updates** opens a screen with each step; what's happening now stays at the top. An update download that is cut off, isn't a program, or doesn't fit on a full disk is refused and says why.
+- **Big text and narrow windows:** the top row stays one row (the app's own things shorten first, then Check for updates and Settings become icons), 150%/200% text counts as a narrower window when the layout is picked, pop-ups and messages stay inside the window, and the Settings chips no longer cover the page.
+- **Touch screens:** swipe left or right to change tabs.
+- **Fixed:** on Linux the top row said Windows. Restoring a backup only writes the app's own setting names.
+
+New internet connections only when you turn them on: WebDAV backups (Internet starts off) and the AI choices you pick (AI starts at Off). Every setting stays off.
+
 ## 1.9
 
 - **Split (new tab):** cuts one big file, or a whole folder, into parts that can sit on several drives or USB keys, and joins them back later. Part sizes: 4 GB (fits a FAT32 key), 25 GB, fill each drive, a number of equal parts, or your own. Every part and the whole have a SHA-256 checksum, checked again before joining; the parts are plain slices that can also be joined without the app. The small `agsplit.json` written beside the parts holds names, sizes and checksums only: no folder, drive or user name. The three options (read the parts back, move the original to the Recycle Bin, open the folder) start off. The drive list comes from the app's own reader (`agsread.exe drives`).

@@ -1,0 +1,13 @@
+# Plain line endings in the repo and in every checkout, on every PC (owner 12-13); Windows scripts and Visual Studio
+# files keep Windows line endings. A file already stored with Windows line endings stays as it is (text=auto).
+* text=auto eol=lf
+*.bat text=auto eol=crlf
+*.cmd text=auto eol=crlf
+*.ps1 text=auto eol=crlf
+*.sln text=auto eol=crlf
+*.vcxproj text=auto eol=crlf
+*.vcproj text=auto eol=crlf
+*.filters text=auto eol=crlf
+*.rc text=auto eol=crlf
+CLAUDE.md export-ignore
+.claude export-ignore

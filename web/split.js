@@ -46,7 +46,7 @@
     const r = await st("spMeasure", { path: p }).catch((e) => ({ ok: false, error: String(e.message || e) }));
     S.busy = false;
     if (!r.ok) { S.err = r.error || "It couldn't be read."; draw(); return; }
-    S.src = r.r; S.step = 1; await replan(); draw();
+    S.src = r.r; S.step = 1; S.placesAsked = false; await replan(); draw();
   }
 
   function drawHead() {
@@ -277,9 +277,64 @@
     S.view = "sets"; S.open = r.id; S.result = null; await loadSets(false);
   }
 
+  /* ------------------------------------------------------------ computer look I (owner 12-09, mock-up pick I)
+     In a window 1200 px wide or more, the three questions are on one page: the file as a card on top; part size as preset
+     cards; every drive and folder as a card with how many parts it takes; the options and your split files on the right;
+     at the bottom what will happen, the parts drawn as blocks coloured by where they go, and Split. Splitting and Done stay
+     as they were. Narrower: one step at a time, as before. */
+  const isI = () => { const w = root.offsetWidth; return w ? w >= 1150 : innerWidth >= 1200; };
+  const SVG = (d, z) => '<svg viewBox="0 0 24 24" width="' + z + '" height="' + z + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  const IFILE = '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>', IFOLD = '<path d="M3 6h6l2 2h10v11H3z"/>';
+  const PCOL = ["#e3b341", "#58a6ff", "#56d364", "#a371f7", "#f778ba", "#ff8b3d"];
+  function fileCard() {
+    const c = el("div", "card spIfile"), i = el("span", "spIic"); i.innerHTML = SVG(S.src.folder ? IFOLD : IFILE, 34);
+    const t = el("div", "spIt"); t.append(el("b", null, S.src.name), pieces([fmtSize(S.src.size), S.src.folder ? many(S.src.files, "file", "files") : "", S.src.at]));
+    c.append(i, t, el("span", "spgrow"), btn("Choose another file…", async () => pick(await st("spPickFile"))), btn("Choose a folder…", async () => pick(await st("spPickFolder"))));
+    return c;
+  }
+  function partsBar() {
+    const w = el("div", "spIparts"), p = S.plan, ds = dests();
+    if (!p || p.error || !p.count) return w;
+    const per = p.per || {}, order = ds.filter((d) => per[d] && per[d].parts), n = p.count, shown = Math.min(n, 60), blocks = el("div", "spIblk");
+    const colOf = (k) => { let a = 0; for (let j = 0; j < order.length; j++) { a += per[order[j]].parts; if (k < a) return j; } return 0; };
+    for (let k = 0; k < shown; k++) { const at = Math.floor(k * n / shown), b = el("span", null, shown === n ? String(k + 1) : ""); b.style.background = PCOL[colOf(at) % PCOL.length]; if (k === shown - 1 && p.last && p.first && p.last < p.first) b.style.flex = String(Math.max(0.25, p.last / p.first)); b.title = "Part " + (at + 1); blocks.append(b); }
+    const key = el("div", "spIkey"); order.forEach((d, j) => { const s0 = el("small"), dot = el("i"); dot.style.background = PCOL[j % PCOL.length]; const pl = S.places.find((x) => x.path === d); s0.append(dot, many(per[d].parts, "part", "parts"), document.createTextNode(" · " + ((pl && pl.label) || d))); key.append(s0); });
+    w.append(blocks, key); return w;
+  }
+  function setsMini() {
+    const c = el("div", "card"); c.append(el("div", "sec", "Your split files")); c.firstChild.style.marginTop = "0";
+    const list = S.sets.filter((x) => !x.hidden).slice(0, 6);
+    if (!list.length) c.append(el("div", "kv", S.busy ? "Looking…" : "None known yet."));
+    for (const x of list) { const [cls] = stateOf(x), r = el("div", "spImini"); r.append(el("span", "dot " + cls), pieces([el("b", null, x.name), many(x.total, "part", "parts")], "span"), btn("Join", () => { S.view = "sets"; S.open = x.id; S.result = null; draw(); })); c.append(r); }
+    const r = el("div", "acts"); r.append(btn("All your split files", () => { S.view = "sets"; S.open = ""; draw(); loadSets(false); }), btn("Join…", joinFromPart)); c.append(r);
+    return c;
+  }
+  function drawI() {
+    root.classList.add("spI"); steps.hidden = true;
+    if (!S.src) { body.append(stepWhat()); }
+    else {
+      if (S.step < 2) S.step = 2;
+      if (!S.placesAsked) { S.placesAsked = true; loadPlaces().then(replan).then(draw); }
+      body.append(fileCard());
+      const sz = stepSize(); sz.lastChild.remove(); sz.classList.add("spIsize");
+      const wh = stepWhere(), go = wh.querySelector(".spgo"); go.remove(); go.firstChild.remove(); wh.classList.add("spIwhere");
+      const two = el("div", "spItwo"); two.append(sz, wh); body.append(two);
+      const bar = el("div", "card spIgo"); bar.append(go, partsBar()); grid.append(bar);
+    }
+    side.textContent = ""; drawSide(); side.firstChild && side.firstChild.querySelector(".sec") && side.firstChild.querySelector(".sec").textContent === "So far" && side.firstChild.remove(); side.append(setsMini()); requestAnimationFrame(fitI);
+  }
+  // the page never scrolls in look I: the middle and the right scroll inside, Split stays at the bottom of the middle
+  function fitI() { if (!root.classList.contains("spI") || !root.offsetParent) { root.style.removeProperty("--spH"); return; }
+    const top = grid.getBoundingClientRect().top, hb = document.getElementById("ag-hb"), hbH = hb && hb.offsetParent && getComputedStyle(hb).position === "fixed" ? hb.getBoundingClientRect().height : 0; let h = Math.max(320, Math.floor(innerHeight - top - 14 - hbH)); root.style.setProperty("--spH", h + "px");
+    const g0 = grid.querySelector(":scope>.spIgo"); root.style.setProperty("--spGo", (g0 ? g0.getBoundingClientRect().height + 10 : 0) + "px");
+    const over = document.scrollingElement.scrollHeight - innerHeight; if (over > 0) root.style.setProperty("--spH", Math.max(320, h - over) + "px"); }
+  setInterval(fitI, 1500);
+  addEventListener("resize", () => { fitI(); const on = isI(); if (on !== root.classList.contains("spI") && S.view === "wizard" && S.step < 3) draw(); });
+
   /* ------------------------------------------------------------ draw */
   function draw() {
-    drawHead(); body.textContent = "";
+    drawHead(); body.textContent = ""; root.classList.remove("spI"); for (const x of grid.querySelectorAll(":scope>.spIgo")) x.remove();
+    if (S.view === "wizard" && S.step < 3 && isI()) { drawI(); return; }
     if (S.view === "wizard") body.append(S.step === 0 || !S.src ? stepWhat() : S.step === 1 ? stepSize() : S.step === 2 ? stepWhere() : S.step === 3 ? stepRun() : stepDone());
     else { const s = S.open && S.sets.find((x) => x.id === S.open); body.append(s ? setDetail(s) : setsList()); }
     drawSide();

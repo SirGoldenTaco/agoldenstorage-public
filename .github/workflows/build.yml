@@ -18,11 +18,13 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0       # the whole history, for the release's list of changed files
       - name: Version 1.x (build number)
         run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Build aGoldenStorage.exe
@@ -63,7 +65,7 @@ jobs:
             if [ -n "$PREV" ]; then
               echo "**Files changed since ${PREV#v} (from the code itself):**"
               echo '```'
-              gh api "repos/$R/compare/$PREV...${{ github.sha }}" --jq '.files[] | "\(.filename) | +\(.additions) -\(.deletions)"' || echo "(couldn't list them)"
+              if git diff --numstat "$PREV" "${{ github.sha }}" > numstat.txt 2>/dev/null; then awk -F'\t' '{ if ($1 == "-") print $3 " | binary file"; else print $3 " | +" $1 " -" $2 }' numstat.txt; else echo "(couldn't list them)"; fi
               echo '```'
               echo "Line by line: ${{ github.server_url }}/$R/compare/$PREV...$NEW"
               echo
@@ -95,7 +97,7 @@ jobs:
           } > release-body.md
           cat release-body.md
           exit 0
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             aGoldenStorage.exe
@@ -119,10 +121,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Version 1.x (build number)
         run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Build aGoldenStorage.AppImage
@@ -133,7 +135,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run dist:linux
           cp dist/aGoldenStorage.AppImage ../aGoldenStorage.AppImage
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: aGoldenStorage.AppImage
       - name: Add it to the release (with its SHA-256, check and scan)

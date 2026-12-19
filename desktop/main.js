@@ -40,6 +40,7 @@ let exeAssetUrl = null;
 let win = null;
 
 require("./home").setup();      // everything in C:\Users\<you>\aGolden\<app> (Settings, Files, bin), wherever the .exe is; the old settings folder is moved there once
+require("./backup").setup();      // Backup: the save icon next to Settings (kit backup.js)
 if (!require("./single").claim(app, "aGoldenStorage")) return;      // one copy at a time: a second one offers to show or force-close the open one
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });      // also brings it back from the tray
 
@@ -173,7 +174,7 @@ const calls = {
     for (const [id, files] of Object.entries(a.files || {})) { const r = await C.junkCleanFiles(String(id), Array.isArray(files) ? files.map(String) : [], a.toBin ? (f) => shell.trashItem(f) : null); all.freed += r.freed; all.removed += r.removed; all.failed += r.failed; }
     return all;
   }),
-  orphans: (e, a) => job(e, "orphans", (me) => C.orphans({ recentToo: !!a.recentToo, stop: () => me.stop })),
+  orphans: (e, a) => job(e, "orphans", (me, say) => C.orphans({ recentToo: !!a.recentToo, stop: () => me.stop, say })),
   oldDownloads: async (_e, a) => C.oldDownloads(+a.days || 30, app.getPath("downloads")),
   stop: async (_e, a) => { const j = jobs.get(String(a.kind)); if (j) j.stop = true; return true; },
   sizeOf: async (_e, a) => S.sizeOf(String(a.path)),
@@ -215,9 +216,9 @@ const calls = {
     return out;
   },
   remove: async (_e, a) => {
-    const out = { done: [], failed: [], freed: 0 };
+    const out = { done: [], failed: [], freed: 0 }, keepAlways = require("./keepalways");
     for (const p0 of (a.paths || []).slice(0, 5000)) {
-      const p = String(p0); if (!path.isAbsolute(p) || path.parse(p).root === p) { out.failed.push({ p, e: "Not allowed" }); continue; }
+      const p = String(p0); if (keepAlways(p)) { out.failed.push({ p, e: "Not allowed" }); continue; }
       let size = 0; try { size = (await S.sizeOf(p)).s; } catch {}
       try { if (a.forGood) await fs.promises.rm(p, { recursive: true, force: false }); else await shell.trashItem(p); out.done.push(p); out.freed += size; }
       catch (err) { out.failed.push({ p, e: String(err.code || err.message || err) }); }
@@ -261,16 +262,25 @@ ipcMain.handle("update-install", async (e) => {
     if (!res.ok) return { ok: false, error: "http-" + res.status };
     const total = Number(res.headers.get("content-length")) || 0;
     const tmp = path.join(os.tmpdir(), APP + "-update.exe");
+    // a full disk is said as such, not as "network" (12-17 sweep): checked before the download, and caught while writing
+    if (total && diskFree(os.tmpdir()) < total + 20 * 1024 * 1024) return { ok: false, error: "disk-full", drive: driveOf(os.tmpdir()) };
     const out = fs.createWriteStream(tmp);
+    let writeErr = null;
+    out.on("error", (er) => { writeErr = er; });         // without this a write error crashed the app instead of failing the update
     const reader = res.body.getReader();
     let done = 0, last = -1;
     for (;;) {
       const { done: end, value } = await reader.read();
       if (end) break;
+      if (writeErr) throw writeErr;
       out.write(Buffer.from(value)); done += value.length;
       if (total) { const pct = Math.floor((done * 100) / total); if (pct !== last) { last = pct; e.sender.send("update-progress", pct); } }
     }
-    await new Promise((r, j) => out.end((err) => (err ? j(err) : r())));
+    await new Promise((r, j) => out.end((err) => (err || writeErr ? j(err || writeErr) : r())));
+    // the whole program or nothing (12-17 sweep): a dropped connection must never copy a cut-off file over the app
+    { let sz = -1, mz = ""; try { sz = fs.statSync(tmp).size; const fd = fs.openSync(tmp, "r"), b = Buffer.alloc(2); fs.readSync(fd, b, 0, 2, 0); fs.closeSync(fd); mz = b.toString("latin1"); } catch {}
+      if (sz <= 0 || (total && sz !== total) || mz !== "MZ") { try { fs.rmSync(tmp, { force: true }); } catch {} return { ok: false, error: "incomplete" }; } }
+    if (/[%^&|<>!"]/.test(target) || /[%^&|<>!"]/.test(os.tmpdir())) return { ok: false, error: "odd-path" };      // these break the update script
     if (process.platform === "linux") {           // a new file next to the AppImage, renamed over it, then started
       const next = target + ".new"; fs.copyFileSync(tmp, next); fs.chmodSync(next, 0o755); fs.renameSync(next, target); try { fs.unlinkSync(tmp); } catch {}
       spawn(target, [], { detached: true, stdio: "ignore" }).unref(); setTimeout(() => app.quit(), 300); return { ok: true };
@@ -282,8 +292,15 @@ ipcMain.handle("update-install", async (e) => {
     spawn("cmd.exe", ["/c", script], { detached: true, stdio: "ignore", windowsHide: false }).unref();
     setTimeout(() => app.quit(), 300);
     return { ok: true };
-  } catch { return { ok: false, error: "network" }; }
+  } catch (er) {
+    if (isDiskFull(er)) { try { fs.rmSync(path.join(os.tmpdir(), APP + "-update.exe"), { force: true }); } catch {} return { ok: false, error: "disk-full", drive: driveOf(os.tmpdir()) }; }
+    return { ok: false, error: er && er.code && !/^(ECONN|ENOTFOUND|ETIMEDOUT|EAI_|UND_ERR)/.test(er.code) && er.syscall ? "file:" + er.code : "network" };
+  }
 });
+// free space where the update is downloaded (Infinity when it can't be read: then the write itself tells)
+function diskFree(dir) { try { const s = fs.statfsSync(dir); return s.bavail * s.bsize; } catch { return Infinity; } }
+const driveOf = (dir) => (/^[A-Za-z]:/.exec(String(dir)) || [""])[0].toUpperCase();
+const isDiskFull = (er) => !!er && (er.code === "ENOSPC" || er.code === "EDQUOT" || /ENOSPC|no space left|not enough space/i.test(String(er.message || "")));
 
 app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());

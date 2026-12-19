@@ -1,11 +1,11 @@
 /* aGoldenStorage: what each thing in Clean up is, how safe it is to remove, and what happens after — built in (no
- * internet, no Claude). With Claude set up (Settings → Claude), "✨ Ask Claude" on one item asks Claude, with a web
+ * internet, no Claude). With AI set up (Settings → AI/Internet), "✨ Ask AI" on one item asks it (Claude: with a web
  * search, for more about that kind of file; it shows first exactly what will be sent (no user name, no user folder,
  * no personal file names), and only when you press it. The answer is advice: nothing is ticked or removed by it.
  *   EX.junk(id)                 -> { level, what, after } for a Junk place (or null)
  *   EX.file(path, size)         -> { level, what, after } for one file (Big and old files, Duplicates)
  *   EX.badge(info)              -> the safety label
- *   EX.askButton(kind, about, box)  -> the "✨ Ask Claude" button (only when Claude is set up) */
+ *   EX.askButton(kind, about, box)  -> the "✨ Ask AI" button (only when AI is set up) */
 "use strict";
 const EX = (() => {
   // the same four words everywhere
@@ -111,16 +111,17 @@ const EX = (() => {
   }
   async function askClaude(kind, about, box) {
     const sent = payload(kind, about);
-    const ok = await ask("✨ Ask Claude about this\n\nThis is exactly what goes to Claude (with a web search for more about it):\n\n“" + sent + "”\n\nYour user name, your user folder, folder names of your own and file names aren't sent. The answer is advice only: nothing is ticked or removed by it.", "Send to Claude", "Cancel");
+    const web = AGC.can("web");
+    const ok = await ask("✨ Ask AI about this\n\nThis is exactly what goes to " + AGC.name() + (web ? " (with a web search for more about it)" : "") + ":\n\n“" + sent + "”\n\nYour user name, your user folder, folder names of your own and file names aren't sent. The answer is advice only: nothing is ticked or removed by it.", "Send to Claude", "Cancel");
     if (!ok) return;
     let out = box.querySelector(".exai"); if (!out) { out = document.createElement("div"); out.className = "exai"; box.appendChild(out); }
-    out.textContent = "Asking Claude…";
+    out.textContent = "Asking " + AGC.name() + "…";
     try {
       const j = await AGC.ask("agoldenstorage", { model: "claude-sonnet-5-5", max_tokens: 1200,
-        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }],
+        tools: web ? [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] : undefined,
         messages: [{ role: "user", content: "Someone is cleaning up their drive with a storage cleaner and wants to know about this before removing it:\n\n" + sent +
           "\n\nIn plain words, short: what this kind of file or folder is, which program makes it, how safe it is to remove (one of: Safe / Usually safe / Careful / Don't unless you know), what happens after, and anything to do first (close a program, keep a copy). Search the web if it helps; name your sources at the end. Don't ask questions back." }] });
-      out.innerHTML = '<div class="sec" style="margin:4px 0">✨ Claude\'s answer (advice only)</div>' + AGC.md(AGC.text(j));
+      out.innerHTML = '<div class="sec" style="margin:4px 0">✨ ' + AGC.name().replace(/[<>&]/g, '') + ' (advice only)</div>' + AGC.md(AGC.text(j));
       // the pages Claude's web search used: clickable, they open in your browser
       const seen = new Set(), src = [];
       for (const c of (j && j.content) || []) for (const ct of c.citations || []) if (ct.url && /^https?:\/\//.test(ct.url) && !seen.has(ct.url)) { seen.add(ct.url); src.push(ct); }
@@ -138,8 +139,8 @@ const EX = (() => {
   }
   function askButton(kind, about, box) {
     if (typeof AGC === "undefined" || !AGC.ready()) return null;
-    const b = document.createElement("button"); b.type = "button"; b.className = "ghost small"; b.textContent = "✨ Ask Claude";
-    b.title = "Ask Claude about this kind of file (shows what is sent first)";
+    const b = document.createElement("button"); b.type = "button"; b.className = "ghost small"; b.textContent = "✨ Ask AI"; b.setAttribute("data-agai", "");
+    b.title = "Ask the AI chosen in Settings → AI/Internet about this kind of file (shows what is sent first)";
     b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); askClaude(kind, about, box); };
     return b;
   }

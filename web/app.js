@@ -142,20 +142,30 @@ async function forgetScan(root) {
   toast("Forgot the scan of " + root + (SCAN && same(SCAN.root, root) ? " (it stays on screen until you open another)." : "."));
   await loadSaved();
 }
+/* Scan all drives (owner 12-08): every drive, one after the other; each scan is kept like any other. Stop ends the run. */
+let SCANALL = null;
+async function scanAll() {
+  const ds = (INFO.drives || []).slice(); if (!ds.length || SCANALL) return;
+  SCANALL = { n: 0, of: ds.length }; SPACE.scanAllBusy(true);
+  try { for (const d of ds) { SCANALL.n++; const stopped = await scanHere(d.path); if (stopped) break; } }
+  finally { SCANALL = null; SPACE.scanAllBusy(false); }
+}
 async function scanHere(p) {
   show("space");
-  SPACE.status("Reading " + p + "…", 0); $("scanStop").hidden = false; $("wzScan").disabled = true;
+  const pre = () => (SCANALL ? "Drive " + SCANALL.n + " of " + SCANALL.of + " · " : "");
+  SPACE.status(pre() + "Reading " + p + "…", 0); $("scanStop").hidden = false; $("wzScan").disabled = true;
   const t0 = Date.now();
   // how far along: the bytes read against what the drive has in use (a folder: no total, the bar just moves)
   const d = (INFO.drives || []).find((x) => x.path.replace(/[\\/]+$/, "").toLowerCase() === String(p).replace(/[\\/]+$/, "").toLowerCase());
   const usedB = d ? Math.max(1, d.total - d.free) : 0;
-  progress.scan = (x) => { SPACE.status("Reading… " + x.files.toLocaleString() + " files, " + fmtSize(x.bytes) + (x.at ? " · " + x.at : ""), usedB ? (x.bytes / usedB) * 100 : ((x.files / 1000) % 100)); };
+  progress.scan = (x) => { SPACE.status(pre() + "Reading… " + x.files.toLocaleString() + " files, " + fmtSize(x.bytes) + (x.at ? " · " + x.at : ""), usedB ? (x.bytes / usedB) * 100 : ((x.files / 1000) % 100)); };
   try {
     const r = jobOf(await st("scan", { path: p, bigMB: OPT.bigMB, findList: DESK && !!OPT.findScan, read: OPT.readFast ? "fast" : "normal" }));      // Settings → Find: the same reading makes its search list
     if (DESK && OPT.findScan && window.FINDUI) FINDUI.changed();
     showScan(r, false); if (!r.stopped) loadSaved();
     SPACE.status((r.stopped ? "Stopped. Up to then: " : "Scan complete in " + ((Date.now() - t0) / 1000).toFixed(2) + " seconds · ") + r.files.toLocaleString() + " files in " + r.dirs.toLocaleString() + " folders, " + fmtSize(r.bytes) + roomLine(r.room) + (r.errors.length ? " · " + r.errors.length + " folder" + (r.errors.length > 1 ? "s" : "") + " couldn't be read" + (WIN() && !INFO.admin ? " (run as administrator to read them)" : PHONE && !INFO.root ? " (allow root to read them)" : "") : ""));
 
+    return !!r.stopped;
   } catch (e) { SPACE.status("The scan didn't work: " + plain(e)); }
   finally { $("scanStop").hidden = true; $("wzScan").disabled = false; progress.scan = null; }
 }
@@ -172,7 +182,7 @@ function drawMap() {
   const cur = v.path[v.path.length - 1];
   // where you are: each part goes back up
   const crumbs = $(pre + "crumbs"); crumbs.textContent = "";
-  v.path.forEach((n, i) => { const b = btn(i ? n.n : n.n.replace(/[\\/]+$/, "") || "/", "link", () => { v.path = v.path.slice(0, i + 1); drawMap(); }); crumbs.append(b, el("span", "dim", i < v.path.length - 1 ? " › " : "")); });
+  v.path.forEach((n, i) => { const last = i === v.path.length - 1; const b = btn(i ? n.n : n.n.replace(/[\\/]+$/, "") || "/", "link", () => { if (last) return; v.path = v.path.slice(0, i + 1); drawMap(); }); b.title = last ? "The folder shown" : "Go back to " + (i ? n.n : "the top"); crumbs.append(b); if (!last) crumbs.append(el("span", "dim", "›")); });
   $(pre + "curInfo").textContent = fmtSize(cur.s) + " · " + (cur.f || 0).toLocaleString() + " files";
   // the map: folders and the biggest files in this folder, each a box as big as the room it takes
   const items = cur.d.map((d) => ({ n: d.n, s: d.s, dir: d })).concat(cur.x.map((x) => ({ n: x.n, s: x.s, file: x }))).concat(cur.more ? [{ n: "smaller things", s: cur.more, more: true }] : []).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
@@ -279,7 +289,7 @@ function drawJunk() {
       const fb = wrap.querySelector("button"); if (fb && !(f && f.open)) fb.click();
     };
     const t = el("div", "t"); t.append(el("span", null, j.name), el("small", null, j.why + (j.note ? " " + j.note : "")));
-    // how safe it is and what happens after (built in); ✨ Ask Claude when Claude is set up
+    // how safe it is and what happens after (built in); ✨ Ask AI when AI is set up
     { const x = EX.line(EX.junk(j.id), false); if (x) t.appendChild(x);
       const ab = EX.askButton("junk", { platform: INFO.platform, name: j.name, group: j.group, why: j.why, size: fmtSize(j.size || 0), count: (j.count || 0).toLocaleString() }, wrap); if (ab) { ab.style.marginTop = "4px"; t.appendChild(ab); } }
     row.append(c, t, el("b", "sz", j.size ? fmtSize(j.size) + " · " + (j.count || 0).toLocaleString() + " file" + (j.count === 1 ? "" : "s") : "empty"));
@@ -358,7 +368,9 @@ async function cleanJunk() {
 let ORPH = [];
 async function loadOrphans() {
   $("orphList").textContent = ""; $("orphMsg").textContent = "Looking… (this reads the size of each folder, it can take a minute)"; $("orphGo").disabled = true;
+  progress.orphans = (x) => { if (x && x.step !== "Done") $("orphMsg").textContent = "Looking… " + x.step + (x.total ? " · " + x.done.toLocaleString() + " / " + x.total.toLocaleString() + " folders" : "") + (x.found ? " · " + x.found + " found" : ""); };
   try { ORPH = jobOf(await st("orphans", { recentToo: OPT.recentToo })); drawOrphans(); } catch (e) { $("orphMsg").textContent = plain(e); }
+  finally { progress.orphans = null; }
 }
 function drawOrphans() {
   const box = $("orphList"); box.textContent = "";
@@ -619,7 +631,7 @@ function bindSettings() {
     if (!(WIN() && DESK && INFO.exact)) return;
     $("readCard").hidden = false;
     const need = () => { $("readAdmin").hidden = !(OPT.readFast && !INFO.admin); };
-    chip("oRead", "readFast", [false, true], (v) => (v ? "Fast (administrator)" : "Normal"), need); need(); 
+    chip("oRead", "readFast", [false, true], (v) => (v ? "Fast (administrator)" : "Normal"), need); need();
   };
   chip("oBig", "bigMB", [10, 25, 100, 500], (v) => v + " MB");
   chip("oDup", "dupMB", [0.1, 1, 10, 100], (v) => (v < 1 ? v * 1000 + " KB" : v + " MB"));
@@ -638,7 +650,12 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   chips($("bigAge"), [0, 180, 365, 730], BIG.age, (v) => (v ? "not changed in " + (v >= 365 ? v / 365 + " year" + (v > 365 ? "s" : "") : "6 months") : "any age"), (v) => { BIG.age = v; drawBigOld(); });
   $("bigGo").onclick = () => removeChecked($("c-big"), () => drawBigOld());
   $("dupLink").onclick = linkDupes;
-  try { AGC.mount($("agcBox")); } catch (e) {}
+  try {
+    AGC.mount($("agcBox"));
+    // what each switch stops in this app (shown beside the list and in the pop-up before it goes off)
+    AGC.aiUses(["✨ Ask AI on an item in Clean up (Leftovers, Big & old, Duplicates…): more about that kind of file"]);
+    AGC.netUses(["Search the web on a program in Uninstall (opens your browser)", "✨ Ask AI's web search"]);
+  } catch (e) {}
   $("dupGo").onclick = () => removeChecked($("dupList"), (g) => { for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); });
   $("dupFind").onclick = findDupes; $("dupStop").onclick = () => st("stop", { kind: "dupes" });
   $("dupNew").onclick = () => pickDupes("new"); $("dupOld").onclick = () => pickDupes("old");
@@ -675,7 +692,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
 // Android: back from the "access to all files" screen
 window.__stResume = async () => { if (!PHONE) return; try { INFO = Object.assign(INFO, await st("info")); $("permCard").hidden = !!INFO.allFiles; drawDrives($("drives"), INFO.drives, scanHere); } catch (e) {} };
 
-// Claude turned on or off in Settings (key saved or removed, signed in or out): the ✨ Ask Claude buttons appear or go
+// AI turned on or off in Settings → AI/Internet: the ✨ Ask AI buttons appear or go
 // at once in Clean up's lists, without Look again or a restart
 window.addEventListener("agclaude-change", () => {
   try { drawJunk(); } catch (e) {}

@@ -172,14 +172,14 @@ function steamLibs() {
   try { const v = fs.readFileSync(path.join(root, "steamapps", "libraryfolders.vdf"), "utf8"); for (const m of v.matchAll(/"path"\s+"([^"]+)"/g)) libs.add(m[1].replace(/\\\\/g, "\\")); } catch {}
   return [...libs].filter((l) => fs.existsSync(path.join(l, "steamapps")));
 }
-function steamInstalled() {
+async function steamInstalled() {
   const ids = new Set(), dirs = new Set();
   for (const lib of steamLibs()) {
-    let list = []; try { list = fs.readdirSync(path.join(lib, "steamapps")); } catch {}
+    let list = []; try { list = await fs.promises.readdir(path.join(lib, "steamapps")); } catch {}
     for (const n of list) {
       const m = /^appmanifest_(\d+)\.acf$/.exec(n); if (!m) continue;
       ids.add(m[1]);
-      try { const t = fs.readFileSync(path.join(lib, "steamapps", n), "utf8"); const d = /"installdir"\s+"([^"]+)"/.exec(t); if (d) dirs.add(d[1].toLowerCase()); } catch {}
+      try { const t = await fs.promises.readFile(path.join(lib, "steamapps", n), "utf8"); const d = /"installdir"\s+"([^"]+)"/.exec(t); if (d) dirs.add(d[1].toLowerCase()); } catch {}
     }
   }
   return { ids, dirs };
@@ -197,7 +197,8 @@ const KEEP = new Set(["microsoft", "windows", "packages", "temp", "comms", "conn
   "gog", "goggalaxy", "battlenet", "blizzardentertainment", "riotgames", "nodejs", "npm", "npmcache", "python", "pip", "git", "github", "githubdesktop", "vlc",
   "7zip", "winrar", "obsstudio", "discord", "brave", "bravesoftware", "zoom", "spotify", "elevateddiagnostics", "diagnostics", "pcharoot", "wsl", "docker",
   "virtualstore", "history", "inetcache", "fonts", "squirreltemp", "electron", "crashpad", "cef", "certificates", "identities", "publishers", "sysinternals",
-  "agoldenhub", "flipfuse"]);
+  "agoldenhub", "flipfuse", "eagames", "eadesktop", "eaapp", "rockstargames", "xboxgames", "amazongames", "amazongameslibrary", "itchio", "playnite",
+  "heroicgameslauncher", "ubisoftgamelauncher", "bethesdanetlauncher", "gogcom"]);
 function installedPrograms() {
   if (!WIN) return Promise.resolve([]);
   const keys = ["HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall", "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall", "HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"];
@@ -212,24 +213,84 @@ function installedPrograms() {
       return progs.filter((p) => p.DisplayName);
     });
 }
-function startMenuNames() {
+async function startMenuNames() {
   const out = new Set();
   const dirs = WIN ? [path.join(E("ProgramData") || "C:\\ProgramData", "Microsoft", "Windows", "Start Menu", "Programs"), path.join(E("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs")] : ["/usr/share/applications", path.join(HOME, ".local", "share", "applications")];
-  (function walk(d, depth) { let l = []; try { l = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of l) { out.add(norm(e.name.replace(/\.(lnk|url|desktop)$/i, ""))); if (e.isDirectory() && depth < 2) walk(path.join(d, e.name), depth + 1); } })(dirs[0], 0);
-  (function walk(d, depth) { let l = []; try { l = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of l) { out.add(norm(e.name.replace(/\.(lnk|url|desktop)$/i, ""))); if (e.isDirectory() && depth < 2) walk(path.join(d, e.name), depth + 1); } })(dirs[1], 0);
+  await (async function walk(d, depth) { let l = []; try { l = await fs.promises.readdir(d, { withFileTypes: true }); } catch { return; } for (const e of l) { out.add(norm(e.name.replace(/\.(lnk|url|desktop)$/i, ""))); if (e.isDirectory() && depth < 2) await walk(path.join(d, e.name), depth + 1); } })(dirs[0], 0);
+  await (async function walk(d, depth) { let l = []; try { l = await fs.promises.readdir(d, { withFileTypes: true }); } catch { return; } for (const e of l) { out.add(norm(e.name.replace(/\.(lnk|url|desktop)$/i, ""))); if (e.isDirectory() && depth < 2) await walk(path.join(d, e.name), depth + 1); } })(dirs[1], 0);
   return out;
+}
+/* What is in use right now: the programs running (Windows' own list) and the programs of every service, so a folder
+   one of them runs from is never offered, however old its files look. One PowerShell call, the registry for services. */
+function inUsePaths() {
+  if (!WIN) return Promise.resolve([]);
+  const ps = new Promise((res) => execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { $_.ExecutablePath }"],
+    { windowsHide: true, maxBuffer: 1 << 24, timeout: 60000 }, (err, out) => res(String(out || "").split(/\r?\n/))));
+  const svc = new Promise((res) => execFile("reg.exe", ["query", "HKLM\\SYSTEM\\CurrentControlSet\\Services", "/s", "/v", "ImagePath"], { windowsHide: true, maxBuffer: 1 << 26, timeout: 60000 },
+    (err, out) => res(String(out || "").split(/\r?\n/).map((l) => (/ImagePath\s+REG_\w+\s+(.*)$/.exec(l) || [])[1] || "").map((v) => { v = v.trim(); const q = /^"([^"]+)"/.exec(v); return q ? q[1] : v.split(/\s+-|\s+\//)[0]; }).map((v) => v.replace(/^\\\?\?\\/, "").replace(/%([^%]+)%/g, (m, k) => E(k) || m)))));
+  return Promise.all([ps, svc]).then(([a, b]) => [...a, ...b].map((p) => p.trim()).filter((p) => /^[a-z]:\\/i.test(p)));
+}
+/* Where game launchers other than Steam installed their games (Epic, GOG, Ubisoft, EA, Xbox): a folder holding one of
+   them is a game library, never a leftover. */
+function gameLibPaths() {
+  if (!WIN) return Promise.resolve([]);
+  const out = [], reg = (key, value) => new Promise((res) => execFile("reg.exe", ["query", key, "/s", "/v", value], { windowsHide: true, maxBuffer: 1 << 24, timeout: 30000 },
+    (err, o) => res(String(o || "").split(/\r?\n/).map((l) => (new RegExp("\\s" + value.replace(/ /g, "\\s") + "\\s+REG_\\w+\\s+(.*)$", "i").exec(l) || [])[1] || "").map((v) => v.trim().replace(/"/g, "")).filter(Boolean))));
+  try {
+    const man = path.join(E("ProgramData") || "C:\\ProgramData", "Epic", "EpicGamesLauncher", "Data", "Manifests");
+    for (const n of fs.readdirSync(man)) if (/\.item$/i.test(n)) { try { const j = JSON.parse(fs.readFileSync(path.join(man, n), "utf8")); if (j.InstallLocation) out.push(j.InstallLocation); } catch {} }
+  } catch {}
+  for (let c = 67; c <= 90; c++) { const root = String.fromCharCode(c) + ":\\"; try { if (fs.existsSync(path.join(root, ".GamingRoot"))) out.push(path.join(root, "XboxGames")); } catch {} }
+  return Promise.all([reg("HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games", "path"), reg("HKLM\\SOFTWARE\\WOW6432Node\\Ubisoft\\Launcher\\Installs", "InstallDir"),
+    reg("HKLM\\SOFTWARE\\WOW6432Node\\Electronic Arts", "Install Dir"), reg("HKLM\\SOFTWARE\\WOW6432Node\\EA Games", "Install Dir")])
+    .then((l) => [...out, ...l.flat()].map((p) => p.replace(/\//g, "\\")).filter((p) => /^[a-z]:\\/i.test(p)));          // Ubisoft writes D:/Games/…
+}
+/* When was anything in this folder last written? The folder's own date only changes when something is added or removed
+   right inside it, so a program's data folder can look years old while its files change every day. A quick look inside
+   (three levels, at most 800 entries) finds the newest date. */
+async function newestIn(p) {
+  let best = 0, left = 800;
+  await (async function walk(d, depth) {
+    let l = []; try { l = await fs.promises.readdir(d, { withFileTypes: true }); } catch { return; }
+    // the dates of this folder's entries are asked for all at once (same entries, same order and limit as one by one)
+    const sts = l.slice(0, Math.max(0, left)).map((e) => (e.isSymbolicLink() ? null : fs.promises.stat(path.join(d, e.name)).catch(() => null)));
+    for (const [i, e] of l.entries()) { if (left-- <= 0) return; if (e.isSymbolicLink()) continue;
+      const f = path.join(d, e.name), st = await sts[i]; if (!st) continue;
+      if (st.mtimeMs > best) best = st.mtimeMs;
+      if (e.isDirectory() && depth < 3) await walk(f, depth + 1); }
+  })(p, 1);
+  try { const st = await fs.promises.stat(p); if (st.mtimeMs > best) best = st.mtimeMs; } catch {}
+  return best;
+}
+// a moment for the window (and the other jobs) between folders, so a long look never holds the app up
+const breathe = () => new Promise((res) => setImmediate(res));
+/* Apps from the Microsoft Store (and other "packaged" apps) aren't in Windows' list of installed programs, so their data
+   folders looked like nobody's. Windows keeps their names in the registry: read there, no PowerShell. */
+function packagedNames() {
+  if (!WIN) return Promise.resolve([]);
+  const k = "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages";
+  return new Promise((res) => execFile("reg.exe", ["query", k], { windowsHide: true, maxBuffer: 1 << 24, timeout: 30000 }, (err, out) => {
+    const names = new Set();
+    for (const line of String(err ? "" : out).split(/\r?\n/)) { const full = line.trim().split("\\").pop() || "", fam = full.split("_")[0]; if (!fam) continue;
+      names.add(norm(fam)); for (const part of fam.split(".")) { const n = norm(part); if (n.length >= 4) names.add(n); } }
+    res([...names]);
+  }));
 }
 async function orphans(o) {
   o = o || {};
   const out = [], recent = Date.now() - (o.recentDays == null ? 30 : o.recentDays) * 86400000;
+  // progress for the page: which part, how many folders looked at so far of how many, how many leftovers found
+  let done = 0, total = 0, lastSay = 0; const say = (step, force) => { if (!o.say) return; const now = Date.now(); if (!force && now - lastSay < 250) return; lastSay = now; try { o.say({ step, done, total, found: out.length }); } catch {} };
   const add = async (kind, p, why) => {
-    let st; try { st = fs.statSync(p); } catch { return; }
+    let st; try { st = await fs.promises.stat(p); } catch { return; }
     const r = await sizeOf(p, o.stop);
     if (r.s < (o.minBytes == null ? 1048576 : o.minBytes)) return;         // tiny leftovers aren't worth a look
     out.push({ id: kind + ":" + p, kind, path: p, name: path.basename(p), size: r.s, files: r.c, m: st.mtimeMs, why });
   };
   // Steam: game folders, shader caches and Proton data of games that aren't installed any more
-  const inst = steamInstalled();
+  say("Steam", true);
+  const inst = await steamInstalled(), using = (await inUsePaths()).map((p) => p.toLowerCase());
+  const inUse = (folder) => { const low = folder.toLowerCase() + path.sep; return using.some((u) => u.startsWith(low)); };
   for (const lib of steamLibs()) {
     const sa = path.join(lib, "steamapps");
     for (const [sub, test, why] of [["common", (n) => !inst.dirs.has(n.toLowerCase()), "A game folder no installed Steam game uses (the game was uninstalled or moved)."],
@@ -237,14 +298,23 @@ async function orphans(o) {
       ["compatdata", (n) => /^\d+$/.test(n) && n !== "0" && !inst.ids.has(n), "Proton data (saves may be inside!) of a Steam game that isn't installed any more."],
       ["downloading", (n) => /^\d+$/.test(n) && !inst.ids.has(n), "An unfinished download of a Steam game that isn't installed."],
       ["workshop/content", (n) => /^\d+$/.test(n) && !inst.ids.has(n), "Workshop items of a Steam game that isn't installed any more."]]) {
-      let list = []; try { list = fs.readdirSync(path.join(sa, sub), { withFileTypes: true }); } catch {}
-      for (const e of list) if (e.isDirectory() && test(e.name)) await add("steam", path.join(sa, sub, e.name), why);
+      let list = []; try { list = await fs.promises.readdir(path.join(sa, sub), { withFileTypes: true }); } catch {}
+      total += list.length;
+      for (const e of list) { done++; say("Steam"); if (o.stop && o.stop()) return out; if (!e.isDirectory() || !test(e.name)) continue;
+        const gp = path.join(sa, sub, e.name);
+        // a game folder Steam has no record of but whose files changed lately is in use (a game being installed, moved or
+        // run from there by another launcher): not offered unless "recent ones too" is asked for
+        if (sub === "common" && !o.recentToo && await newestIn(gp) > recent) continue;
+        if (inUse(gp)) continue;                                                // a program runs from it right now
+        await add("steam", gp, why); }
     }
   }
   if (WIN) {
     // folders in AppData, ProgramData and Program Files that no installed program or Start menu entry matches
-    const progs = await installedPrograms(), names = startMenuNames();
-    const known = new Set(); const knownPaths = [];
+    say("Programs", true);
+    const progs = await installedPrograms(), names = await startMenuNames(), packaged = await packagedNames();
+    // what runs right now and where other launchers keep their games count as "known": a folder that holds any of them is kept
+    const known = new Set(); const knownPaths = [...using, ...(await gameLibPaths()).map((p) => p.toLowerCase())];
     for (const p of progs) {
       for (const v of [p.DisplayName, p.Publisher, p.key]) { const n = norm(v); if (n.length >= 3) known.add(n); }
       for (const v of [p.InstallLocation, (p.DisplayIcon || "").replace(/,\d+$/, "").replace(/"/g, ""), (/"([^"]+)"/.exec(p.UninstallString || "") || [])[1]]) if (v) knownPaths.push(v.toLowerCase());
@@ -252,6 +322,7 @@ async function orphans(o) {
       for (const w of String(p.DisplayName).split(/[\s\-_.()]+/)) { const n = norm(w); if (n.length >= 5) known.add(n); }
     }
     for (const n of names) if (n.length >= 3) known.add(n);
+    for (const n of packaged) if (n.length >= 4) known.add(n);
     const matches = (folder, full) => {
       const n = norm(folder); if (n.length < 2 || KEEP.has(n) || /^(microsoft|windows|nvidia|intel|amd|\{)/.test(folder.toLowerCase())) return true;
       const low = full.toLowerCase() + path.sep;
@@ -260,24 +331,29 @@ async function orphans(o) {
       return false;
     };
     const L = E("LOCALAPPDATA"), R = E("APPDATA"), PD = E("ProgramData") || "C:\\ProgramData", PF = E("ProgramFiles") || "C:\\Program Files", PF86 = E("ProgramFiles(x86)") || "C:\\Program Files (x86)";
-    for (const [base, where] of [[R, "AppData\\Roaming"], [L, "AppData\\Local"], [path.join(L, "Programs"), "AppData\\Local\\Programs"], [PD, "ProgramData"], [PF, "Program Files"], [PF86, "Program Files (x86)"]]) {
-      let list = []; try { list = fs.readdirSync(base, { withFileTypes: true }); } catch {}
+    const places = [[R, "AppData\\Roaming"], [L, "AppData\\Local"], [path.join(L, "Programs"), "AppData\\Local\\Programs"], [PD, "ProgramData"], [PF, "Program Files"], [PF86, "Program Files (x86)"]];
+    const lists = await Promise.all(places.map(([base]) => fs.promises.readdir(base, { withFileTypes: true }).catch(() => [])));
+    total += lists.reduce((a, l) => a + l.length, 0);
+    for (const [i, [base, where]] of places.entries()) {
+      const list = lists[i];
       for (const e of list) {
+        done++; say(where); if (done % 20 === 0) await breathe();
         if (o.stop && o.stop()) return out;
         if (!e.isDirectory() || e.isSymbolicLink() || e.name.startsWith(".")) continue;
         const p = path.join(base, e.name);
         if (matches(e.name, p)) continue;
-        let st; try { st = fs.statSync(p); } catch { continue; }
-        if (st.mtimeMs > recent && !o.recentToo) continue;              // used lately: most likely still needed
+        let st; try { st = await fs.promises.stat(p); } catch { continue; }
+        if (!o.recentToo && (st.mtimeMs > recent || await newestIn(p) > recent)) continue;              // used lately (the folder or anything inside it): most likely still needed
         await add("program", p, "In " + where + ", but no installed program or Start menu entry has this name. Often left by a program that was uninstalled. Look inside before removing it: it may hold settings or saves you still want.");
       }
     }
   } else {
     // Flatpak apps' data (~/.var/app) of apps that aren't installed any more
     const ids = await new Promise((res) => execFile("flatpak", ["list", "--app", "--columns=application"], { timeout: 20000 }, (err, out) => res(err ? null : new Set(String(out).split(/\s+/).filter(Boolean)))));
-    if (ids) { const base = path.join(HOME, ".var", "app"); let list = []; try { list = fs.readdirSync(base, { withFileTypes: true }); } catch {} for (const e of list) if (e.isDirectory() && !ids.has(e.name)) await add("flatpak", path.join(base, e.name), "Data of a Flatpak app that isn't installed any more."); }
+    if (ids) { const base = path.join(HOME, ".var", "app"); let list = []; try { list = await fs.promises.readdir(base, { withFileTypes: true }); } catch {} for (const e of list) if (e.isDirectory() && !ids.has(e.name)) await add("flatpak", path.join(base, e.name), "Data of a Flatpak app that isn't installed any more."); }
   }
   out.sort((a, b) => b.size - a.size);
+  say("Done", true);
   return out;
 }
 

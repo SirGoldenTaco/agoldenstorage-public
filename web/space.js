@@ -55,7 +55,110 @@ const SPACE = (() => {
   const kindName = (e) => (e === "(none)" ? "(No extension)" : KIND[e] || e.slice(1).toUpperCase() + " file");
 
   /* ---- the top bar */
+  /* ---- pick D (computer): the column on the left. The drives (a click shows its saved scan, or scans it), how full the
+     picked one is and what takes its room, its biggest folders, and the scans kept. Built from what the app already has. */
+  let DRV = [];
+  function drawAside() {
+    const box = $("wzDrives"); if (!box) return; box.textContent = "";
+    const sa = $("wzScanAll"); if (sa) sa.hidden = DRV.length < 2;
+    const saved = typeof SAVED !== "undefined" ? SAVED : [], cur = S && S.root;
+    if (!DRV.length) box.appendChild(el("div", "dim", "No drives found."));
+    for (const d of DRV) {
+      const used = Math.max(0, d.total - d.free), pct = d.total ? Math.round((used / d.total) * 100) : 0, kept = saved.find((x) => same(x.root, d.path));
+      const b = el("button", "wzdrv" + (cur && same(cur, d.path) ? " on" : "")); b.type = "button";
+      const letter = String(d.path).replace(/[\\/]+$/, "") || d.path;
+      const ic = el("span", "ic", letter.length <= 3 ? letter : "▣"); const nm = el("span", "nm2", d.label || letter); if (d.label) nm.append(" ", el("small", null, letter));
+      const bar = el("div", "bar2"); const i = el("i", pct >= 90 ? "full" : ""); i.style.width = pct + "%"; bar.appendChild(i);
+      b.append(ic, nm, el("span", "fr", fmtSize(d.free) + " free"), bar, el("span", "sub", fmtSize(used) + " used of " + fmtSize(d.total)));
+      b.title = kept ? "Show its last scan (Scan brings it up to date)" : "Scan this drive";
+      b.onclick = () => { if (kept) viewScan(d.path); else scanHere(d.path); };
+      box.appendChild(b);
+    }
+    // nothing read yet: the right side says what to do, with a Scan button per drive (a computer only)
+    const em = $("wzEmpty"); if (em) {
+      em.hidden = !!S || !document.body.classList.contains("wzwide") || (typeof OPT !== "undefined" && OPT.level === "basic" && typeof mapView !== "undefined" && mapView);
+      const ea = $("wzEmptyActs"); ea.textContent = "";
+      if (DRV.length > 1) ea.appendChild(btn("Scan all drives", "small", () => scanAll()));
+      for (const d of DRV.slice(0, 6)) ea.appendChild(btn("Scan " + (String(d.path).replace(/[\\/]+$/, "") || d.path), "small", () => scanHere(d.path)));
+      ea.appendChild(btn("Scan a folder…", "ghost small", () => $("scanFolder").click()));
+      if (!em.hidden) { const top = em.getBoundingClientRect().top; em.style.height = Math.max(320, window.innerHeight - top - 70) + "px"; }
+    }
+    // the picked drive (or folder) at a glance: how full, what takes the room (click a colour to light it up), in words
+    const gl = $("wzGlance"); gl.textContent = ""; gl.hidden = !S;
+    if (S) {
+      const drive = DRV.find((d) => same(d.path, S.root)); const tot = (S.extList || []).reduce((a, x) => a + x.a, 0) || 1;
+      gl.className = "wzgl";
+      gl.append(el("h5", null, (drive ? (String(drive.path).replace(/[\\/]+$/, "") || drive.path) : S.root) + " at a glance"));
+      const big = el("b", "big");
+      if (drive) { big.append(fmtSize(Math.max(0, drive.total - drive.free)) + " ", el("small", null, "used of " + fmtSize(drive.total) + " · " + fmtSize(drive.free) + " free")); }
+      else big.append(fmtSize(S.tree.a) + " ", el("small", null, "in this folder"));
+      gl.appendChild(big);
+      const strip = el("div", "wzstrip");
+      for (const x of (S.extList || []).slice(0, 14)) { const i = el("i"); i.style.width = (x.a / tot) * 100 + "%"; i.style.background = S.color[x.e] || "#6b717d"; i.title = (x.e || "(none)") + " · " + kindName(x.e) + " · " + fmtSize(x.a); i.onclick = () => lightExt(x.e); strip.appendChild(i); }
+      const rest = el("i"); rest.style.flex = "1"; rest.style.background = "#2b2f38"; strip.appendChild(rest);
+      gl.appendChild(strip);
+      // the kinds that take the most, in words (Video 27% · Program 10% …): extensions of one kind added together
+      const byKind = new Map(); for (const x of S.extList || []) { const k = kindName(x.e); byKind.set(k, (byKind.get(k) || 0) + x.a); }
+      gl.appendChild(el("div", "dim", [...byKind].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, a]) => k + " " + Math.round((a / tot) * 100) + "%").join(" · ")));
+    }
+    // the biggest folders (a folder that is almost all one of its subfolders gives its place to that subfolder)
+    const bd = $("wzBigDirs"); bd.textContent = ""; $("wzBigDirsBox").hidden = !S;
+    if (S) {
+      const cand = []; (function walk(n, depth) { for (const c of n.d || []) { if (depth >= 1) cand.push(c); if (depth < 4) walk(c, depth + 1); } })(S.tree, 0);
+      for (const c of S.tree.d || []) cand.push(c);
+      cand.sort((a, b) => b.a - a.a);
+      const pick = [];
+      for (const c of cand) {
+        if (pick.length >= 8) break; if (pick.includes(c)) continue;
+        if (pick.some((p) => isUnder(c, p) && c.a >= p.a * 0.7)) { const i = pick.findIndex((p) => isUnder(c, p)); pick[i] = c; continue; }
+        if (pick.some((p) => isUnder(p, c) || isUnder(c, p))) continue;
+        if ((c.d || []).some((k) => k.a >= c.a * 0.7)) continue;
+        pick.push(c);
+      }
+      for (const c of pick.sort((a, b) => b.a - a.a)) {
+        const r = el("div", "wzli" + (sel === c ? " on" : "")); r.title = pathOf(c);
+        r.append(el("span", null, pathOf(c).slice(String(S.root).replace(/[\\/]+$/, "").length).replace(/^[\\/]+/, "") || pathOf(c)), el("b", null, fmtSize(c.a)));
+        r.onclick = () => select(c, true); box && bd.appendChild(r);
+      }
+    }
+    // the scans kept: a click shows one again (Settings → Saved scans forgets them)
+    const be = $("wzBefore"); be.textContent = ""; $("wzBeforeBox").hidden = !saved.length;
+    for (const x of saved.slice().sort((a, b) => (b.at || 0) - (a.at || 0))) {
+      const r = el("div", "wzli" + (cur && same(cur, x.root) ? " on" : "")); r.title = x.root + " · " + fmtSize(x.bytes) + " · " + (x.files || 0).toLocaleString() + " files";
+      r.append(el("span", null, x.root), el("span", "dim", ago(x.at))); r.onclick = () => viewScan(x.root); be.appendChild(r);
+    }
+  }
+  const isUnder = (n, p) => { for (let x = parent.get(n); x; x = parent.get(x)) if (x === p) return true; return false; };
+  function lightExt(e) { extSel = extSel === e ? "" : e; drawExts(); paintMap(); if (view === "files") drawFiles(); drawBig(); }
+  /* the biggest files of the scan, beside the kinds of files (a click selects it in the tree; double-click opens it) */
+  function drawBig() {
+    const box = $("wzBig"); if (!box || !S) return; box.textContent = "";
+    const rows = (S.top || []).filter((f) => !extSel || extOf(f.p) === extSel).slice(0, 300);
+    $("wzBigNote").textContent = rows.length ? (extSel ? extSel + " · " : "") + rows.length.toLocaleString() + (rows.length === 300 ? "+" : "") : "";
+    for (const f of rows) {
+      const r = el("div", "wzbr"); r.title = f.p;
+      r.append(el("span", null, f.p), el("span", null, fmtSize(f.s)), el("span", null, when(f.m)));
+      r.onclick = () => { for (const x of box.children) x.classList.toggle("sel", x === r); const n = nodeOf(f.p); if (n) select(n, true); };
+      r.ondblclick = () => { if (!mapView_ro() && DESK) st("open", { path: f.p }); };
+      r.oncontextmenu = (e) => { e.preventDefault(); const n = nodeOf(f.p); if (n) { select(n, true); menu(e.clientX, e.clientY, n); } };
+      box.appendChild(r);
+    }
+    if (!rows.length) box.appendChild(el("div", "dim", extSel ? "No big " + extSel + " files." : "No files read."));
+  }
+  // a file's node in the tree, by its path (only files the scan kept by name; small ones are counted in "more files")
+  function nodeOf(p) {
+    if (!S) return null; const root = String(S.tree.n).replace(/[\\/]+$/, ""); if (!String(p).toLowerCase().startsWith(root.toLowerCase())) return null;
+    const parts = String(p).slice(root.length).split(/[\\/]+/).filter(Boolean); let n = S.tree;
+    for (let i = 0; i < parts.length; i++) { const k = parts[i].toLowerCase(); const nx = (n.d || []).find((c) => String(c.n).toLowerCase() === k) || (i === parts.length - 1 ? (n.x || []).find((c) => String(c.n).toLowerCase() === k) : null); if (!nx) return n === S.tree ? null : n; n = nx; }
+    return n;
+  }
+  let autoOpened = false;
   function setDrives(drives) {
+    DRV = drives || []; drawAside();
+    const saved = typeof SAVED !== "undefined" ? SAVED : [];
+    if (!autoOpened && !S && saved.length && document.body.classList.contains("wzwide") && typeof viewScan === "function") {
+      autoOpened = true; const last = saved.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (last && last.root) setTimeout(() => { if (!S) viewScan(last.root); }, 0);
+    }
     const s = $("wzDrive"); if (!s) return; const was = s.value; s.textContent = "";
     for (const d of drives || []) { const o = document.createElement("option"); o.value = d.path; o.textContent = "[" + (d.path.replace(/[\\/]+$/, "") || d.path) + "] " + (d.label || "") + " · " + fmtSize(d.free) + " free of " + fmtSize(d.total); s.appendChild(o); }
     // folders scanned before can be picked here too (their saved scan shows when picked)
@@ -221,7 +324,7 @@ const SPACE = (() => {
       const sw = cell("sw", null, "e-c"); const q = el("i"); q.style.background = S.color[x.e] || "#5b5f66"; sw.appendChild(q);
       const pc = cell("pc", null, "e-pct"); const pct = (x.a / whole) * 100; const bar = el("i"); bar.style.width = Math.min(100, pct) + "%"; pc.append(bar, el("span", null, pct.toFixed(1) + " %"));
       row.append(sw, cell("ex", x.e, "e-e"), cell("ki", kindName(x.e), "e-kind"), pc, sizeCell(x.s, "e-s"), sizeCell(x.a, "e-a"), cell("nu", x.c.toLocaleString(), "e-n"));
-      row.onclick = () => { extSel = extSel === x.e ? "" : x.e; drawExts(); paintMap(); if (view === "files") drawFiles(); $("wzExtNote").textContent = extSel ? "Lit up in the map: " + extSel + " (click it again to clear)" : ""; };
+      row.onclick = () => { extSel = extSel === x.e ? "" : x.e; drawExts(); paintMap(); if (view === "files") drawFiles(); drawBig(); $("wzExtNote").textContent = extSel ? "Lit up in the map: " + extSel + " (click it again to clear)" : ""; };
       return row;
     });
   }
@@ -246,7 +349,10 @@ const SPACE = (() => {
   }
   function paintMap() {
     const cv = $("wzMap"); if (!cv || !S) return;
-    const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+    const W = cv.clientWidth, H = cv.clientHeight, rr = cv.getBoundingClientRect();
+    // sharp text: the app's text size (CSS zoom) makes the map bigger on screen than its own units, so the picture is
+    // drawn at the size it really has on screen (screen scaling x text size) instead of being stretched (owner 12-08)
+    const dpr = (window.devicePixelRatio || 1) * (W > 0 && rr.width > 0 ? rr.width / W : 1);
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); layout(); }
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = "#16181c"; g.fillRect(0, 0, W, H);
@@ -322,8 +428,7 @@ const SPACE = (() => {
   function splitter(bar, prop, min, max, horiz) {
     bar.onpointerdown = (e) => {
       e.preventDefault(); bar.setPointerCapture(e.pointerId);
-      if (!horiz && $("wz").classList.contains("nomap")) mapShown(true);      // dragging the line brings a hidden map back
-      const box = $("wz"), r0 = box.getBoundingClientRect();
+      const wide = document.body.classList.contains("wzwide"), box = wide ? document.querySelector("#wzD .wzdm") : $("wz"), r0 = box.getBoundingClientRect();
       const move = (ev) => {
         const v = horiz ? ((ev.clientX - r0.left) / r0.width) * 100 : ((r0.bottom - ev.clientY) / r0.height) * 100;
         const c = Math.max(min, Math.min(max, v)); box.style.setProperty(prop, c + "%"); store.set("wz" + prop, c);
@@ -335,12 +440,33 @@ const SPACE = (() => {
   }
 
   /* ---- the view fills the window below the bar at the top (so the map bar and the status line are never cut off) */
+  const fitHist = { key: "", l: [] };
+  /* computer (pick D): the drive column and the right side get one height, from where they start to the bottom of the
+     window. Only what is ABOVE them is measured, never their own size, so nothing can make them grow and shrink each
+     other (that was the flicker of 1.80); the parts inside are laid out by the grid. */
+  function fitD() {
+    const d = $("wzD"), w = $("wz"); if (!d) return;
+    if (w) { w.style.height = ""; w.style.minHeight = ""; }
+    if (window.matchMedia && matchMedia("(max-width:1100px)").matches) { d.style.removeProperty("--wzdh"); return; }
+    const own = getComputedStyle(document.body).overflowY !== "visible";
+    const scrolled = own ? document.body.scrollTop : window.scrollY;
+    const top = d.getBoundingClientRect().top + scrolled - (own ? document.body.getBoundingClientRect().top + document.body.scrollTop : 0);
+    // down to the bar fixed at the bottom of the window (aGoldenHub's), or the window's bottom when there is none
+    let bottom = window.innerHeight;
+    try { for (const e of document.elementsFromPoint(window.innerWidth / 2, window.innerHeight - 3)) { let x = e; while (x && x !== document.body) { if (getComputedStyle(x).position === "fixed") { bottom = Math.min(bottom, x.getBoundingClientRect().top); break; } x = x.parentElement; } if (bottom < window.innerHeight) break; } } catch (e) {}
+    const h = Math.max(480, Math.floor(bottom - top - 10));
+    if (d.style.getPropertyValue("--wzdh") !== h + "px") d.style.setProperty("--wzdh", h + "px");
+  }
   function fit() {
+    if (document.body.classList.contains("wzwide")) { fitD(); return; }
     const w = $("wz"); if (!w || w.hidden) return;
     if (window.matchMedia && matchMedia("(max-width:820px)").matches) { w.style.height = ""; w.style.minHeight = ""; return; }      // the narrow layout stacks its parts and scrolls
     // whichever of <body> or the page itself scrolls: the view is sized so that nothing is left to scroll. First from
     // where the view starts, then (because margins, the bottom padding, the aGoldenHub bar or a line under the view
     // can still push the page past the window) by what the page really overflows by.
+    // the left column is put at its smallest first, so it can't push the page longer while the view is measured (it then
+    // ends where the view ends). Measured with it at full height, the view and the column took turns shrinking and
+    // growing each other: the screen flickered between two sizes (owner 12-08 01:11, six drives)
     const own = getComputedStyle(document.body).overflowY !== "visible", sc = own ? document.body : document.documentElement;
     const br = own ? document.body.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
     const top = w.getBoundingClientRect().top - br.top + (own ? document.body.scrollTop : window.scrollY);
@@ -348,13 +474,23 @@ const SPACE = (() => {
     let h = Math.max(FLOOR, Math.floor(br.bottom - br.top - top - pad - 2));
     w.style.minHeight = FLOOR + "px"; w.style.height = h + "px";
     for (let i = 0; i < 3; i++) { const over = sc.scrollHeight - sc.clientHeight; if (over <= 0 || h <= FLOOR) break; h = Math.max(FLOOR, h - over); w.style.height = h + "px"; }
+    // never swing back and forth: when the height goes back to the one before last (two sizes taking turns, e.g. a
+    // scroll bar showing and hiding), the smaller one is kept until the window itself changes size
+    const key = innerWidth + "x" + innerHeight;
+    if (fitHist.key !== key) { fitHist.key = key; fitHist.l = []; }
+    const l = fitHist.l; if (l.length >= 2 && l[l.length - 2] === h && l[l.length - 1] !== h) { h = Math.min(h, l[l.length - 1]); w.style.height = h + "px"; }
+    l.push(h); if (l.length > 6) l.shift();
   }
+  // the left column ends where the view ends (its own scroll bar when it has more)
+  function fitAside() { const a = $("wzAside"); if (a) a.style.height = ""; }      // its height comes from the grid now
   // whatever sits above the view can change height after it was fitted (the scan line, the selection details, a wrapped row)
-  try { const ro = new ResizeObserver(() => fit()); document.querySelectorAll(".wztop, .tabs, #ag-namebar").forEach((e) => ro.observe(e)); ro.observe(document.body); } catch (e) {}
-  window.addEventListener("resize", () => fit());
+  let fitting = false, fitQ = 0;
+  const fitSoon = () => { if (fitting || fitQ) return; fitQ = requestAnimationFrame(() => { fitQ = 0; fitting = true; try { fit(); } finally { setTimeout(() => { fitting = false; }, 0); } }); };
+  try { const ro = new ResizeObserver(fitSoon); document.querySelectorAll(".wztop, .tabs, #ag-namebar").forEach((e) => ro.observe(e)); ro.observe(document.body); } catch (e) {}
+  window.addEventListener("resize", () => { fit(); fitAside(); });
   /* ---- what's shown: columns of each list, and the parts of the page (kept on this device) */
   const SHOWABLE = {
-    "Parts of the page": [["p-ext", "Extensions (right)"], ["p-map", "Map (bottom)"], ["p-sel", "Selection details (top)"], ["p-status", "Path under the mouse (bottom line)"]],
+    "Parts of the page": [["p-map", "Map (right)"], ["p-big", "Biggest files (bottom)"], ["p-ext", "Kinds of files (bottom right)"], ["p-sel", "Selection details (top)"], ["p-status", "Path under the mouse (bottom line)"]],
     "Tree view columns": [["t-pct", "% of Parent"], ["t-s", "Size"], ["t-a", "Allocated"], ["t-diff", "Difference"], ["t-items", "Items"], ["t-f", "Files"], ["t-dc", "Folders"], ["t-m", "Modified"]],
     "File view columns": [["f-dir", "Folder"], ["f-s", "Size"], ["f-a", "Allocated"], ["f-diff", "Difference"], ["f-m", "Modified"]],
     "Extension columns": [["e-kind", "File type"], ["e-pct", "Percent"], ["e-s", "Size"], ["e-a", "Allocated"], ["e-n", "Files"]],
@@ -364,10 +500,20 @@ const SPACE = (() => {
     let css = ""; for (const k of hiddenCols) if (/^[tfe]-/.test(k)) css += '#wz [data-col="' + k + '"]{display:none!important}';
     let st = $("wzHiddenCss"); if (!st) { st = document.createElement("style"); st.id = "wzHiddenCss"; document.head.appendChild(st); } st.textContent = css;
     const w = $("wz"); if (!w) return;
-    w.classList.toggle("noext", hiddenCols.has("p-ext")); w.classList.toggle("nostatus", hiddenCols.has("p-status"));
+    w.classList.toggle("noext", hiddenCols.has("p-ext")); w.classList.toggle("nobig", hiddenCols.has("p-big"));
+    document.querySelectorAll("#wzShowBar [data-show]").forEach((b) => { b.hidden = !hiddenCols.has(b.dataset.show); }); w.classList.toggle("nostatus", hiddenCols.has("p-status"));
     const sb = $("wzSel"); if (sb) sb.hidden = hiddenCols.has("p-sel");
     const mapOff = hiddenCols.has("p-map"); if (mapOff !== w.classList.contains("nomap")) mapShown(!mapOff, true);
+    drawSetParts();
     if (S) setTimeout(() => { fit(); layout(); paintMap(); drawTree(); drawExts(); }, 0);
+  }
+  // Settings → Space view: the same switches as ☰ Columns & panels for the parts of the page (owner rule: every on/off is in Settings)
+  function drawSetParts() {
+    const box = $("oParts"); if (!box) return; box.textContent = "";
+    for (const [k, label, hint] of [["p-map", "Show the map", "Off: it folds into a thin strip on the right, with its Show button."], ["p-big", "Show the biggest files", "The list under the tree. Off: its Show button waits in the bottom line."], ["p-ext", "Show the kinds of files", "The list beside the biggest files. Off: its Show button waits in the bottom line."], ["p-sel", "Show the selection details", "Size, room used and free, at the top."], ["p-status", "Show the path under the mouse", "The bottom line."]]) {
+      const r = el("div", "sw"), t = el("div", "t", label); t.appendChild(el("small", null, hint));
+      const l = el("label", "tg"), c = el("input"); c.type = "checkbox"; c.checked = !hiddenCols.has(k); c.onchange = () => setShown(k, c.checked); l.append(c, el("i")); r.append(t, l); box.appendChild(r);
+    }
   }
   function setShown(k, on) { if (on) hiddenCols.delete(k); else hiddenCols.add(k); store.set("wzHidden", [...hiddenCols]); applyShown(); }
   function shownMenu(btn) {
@@ -387,8 +533,8 @@ const SPACE = (() => {
   /* ---- the map can be put away (the lists get the room) and brought back; kept on this device */
   function mapShown(on, fromMenu) {
     $("wz").classList.toggle("nomap", !on); store.set("wzMapOff", !on);
-    if (!fromMenu) { if (on) hiddenCols.delete("p-map"); else hiddenCols.add("p-map"); store.set("wzHidden", [...hiddenCols]); }
-    $("wzMapToggle").textContent = on ? "▾ Hide map" : "▴ Show map";
+    if (!fromMenu) { if (on) hiddenCols.delete("p-map"); else hiddenCols.add("p-map"); store.set("wzHidden", [...hiddenCols]); drawSetParts(); }
+    $("wzMapToggle").textContent = on ? "▸ Hide map" : "◂ Show map";
     $("wzMapToggle").title = on ? "Hide the map (the lists get the room); press again, or drag the line above, to bring it back" : "Show the map again";
     if (on) setTimeout(() => { layout(); paintMap(); }, 0);
     setTimeout(() => { drawTree(); drawExts(); }, 0);
@@ -396,11 +542,19 @@ const SPACE = (() => {
   /* ---- wiring */
   function bind() {
     const box = $("wz"); if (!box) return;
-    for (const p of ["--left", "--map"]) { const v = store.get("wz" + p, null); if (v) box.style.setProperty(p, v + "%"); }
+    // the first start with the new layout: the map shown and the split lines where the mock-up has them (a map hidden or
+    // lines moved in the old layout made the new one look nothing like it)
+    if (!store.get("wzLayoutD", false)) { store.set("wzLayoutD", true); store.set("wzMapOff", false); store.set("wz--left", null); store.set("wz--map", null);
+      const hc = new Set(store.get("wzHidden", []) || []); hc.delete("p-map"); hc.delete("p-ext"); store.set("wzHidden", [...hc]); hiddenCols = hc; }
+    const dm = document.querySelector("#wzD .wzdm");
+    for (const p of ["--left", "--map"]) { const v = store.get("wz" + p, null); if (v) { box.style.setProperty(p, v + "%"); if (dm) dm.style.setProperty(p, v + "%"); } }
     splitter($("wzSplitV"), "--left", 30, 85, true);
     $("wzMapToggle").onclick = () => mapShown($("wz").classList.contains("nomap"));
-    if (store.get("wzMapOff", false)) { $("wz").classList.add("nomap"); $("wzMapToggle").textContent = "▴ Show map"; hiddenCols.add("p-map"); }
+    if (store.get("wzMapOff", false)) { $("wz").classList.add("nomap"); $("wzMapToggle").textContent = "◂ Show map"; hiddenCols.add("p-map"); }
     $("wzCollapse").onclick = collapseAll;
+    if ($("wzScanAll")) $("wzScanAll").onclick = () => scanAll();
+    document.querySelectorAll("#wz [data-hide]").forEach((b) => { b.onclick = () => setShown(b.dataset.hide, false); });
+    document.querySelectorAll("#wzShowBar [data-show]").forEach((b) => { b.onclick = () => setShown(b.dataset.show, true); });
     $("wzShownBtn").onclick = (e) => { e.stopPropagation(); shownMenu($("wzShownBtn")); };
     applyShown();
     splitter($("wzSplitH"), "--map", 15, 75, false);
@@ -421,14 +575,15 @@ const SPACE = (() => {
     cv.onclick = (e) => { const b = S && hit(e); if (b) select(b.n, true); };
     cv.ondblclick = (e) => { const b = S && hit(e); if (!b) return; let n = b.n; if (!isDir(n)) n = parent.get(n); while (n && parent.get(n) !== mapRoot && n !== mapRoot && parent.get(n)) n = parent.get(n); if (n && isDir(n) && n !== mapRoot) zoom(n); };
     cv.oncontextmenu = (e) => { e.preventDefault(); const b = S && hit(e); if (b) { select(b.n, true); menu(e.clientX, e.clientY, b.n); } };
-    let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (S && !$("tab-space").hidden) { layout(); paintMap(); drawTree(); drawExts(); } }, 120); }).observe(box);
+    let t = 0; const ro2 = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { if (S && !$("tab-space").hidden) { layout(); paintMap(); drawTree(); drawExts(); } }, 120); }); ro2.observe(box); if (dm) ro2.observe(dm);
   }
   function show(scan, ro) {
     S = scan; S.__ro = !!ro; prep(S); mapRoot = S.tree; sel = null; extSel = ""; open.clear(); open.add(S.tree);
-    $("wz").hidden = false; fit(); flatten(); setView(view); drawExts(); layout(); paintMap(); selInfo();
+    $("wz").hidden = false; fit(); flatten(); setView(view); drawExts(); layout(); paintMap(); selInfo(); drawAside(); drawBig();
   }
   function status(msg, pct) { $("wzMsg").textContent = msg; $("wzMsg").title = msg; const b = $("wzBar"); if (pct == null) b.hidden = true; else { b.hidden = false; b.firstChild.style.width = Math.max(2, Math.min(100, pct)) + "%"; } }
   function redraw() { if (!S) return; fit(); layout(); paintMap(); drawTree(); drawExts(); }
   function back() { if (S && mapRoot !== S.tree) { zoom(parent.get(mapRoot) || S.tree); return true; } return false; }
-  return { bind, show, status, setDrives, redraw, back, has: () => !!S };
+  function scanAllBusy(on) { const b = $("wzScanAll"); if (b) { b.disabled = on; b.textContent = on ? "Scanning all…" : "Scan all drives"; } }
+  return { bind, show, status, setDrives, redraw, back, scanAllBusy, has: () => !!S };
 })();

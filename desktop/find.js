@@ -101,7 +101,7 @@ module.exports = function (app) {
       // folder sizes: everything inside (children always come after their folder)
       for (let i = n - 1; i > 0; i--) if (parent[i] >= 0) { size[parent[i]] += size[i]; alloc[parent[i]] += alloc[i]; }
       const L = { root, at: Date.now(), names, parent, size, mtime, isDir, alloc, flag: new Uint8Array(cap), exact: process.platform !== "win32", count: n };
-      if (!stopped()) { lists.set(root, L); save(L); }
+      if (!stopped()) { lists.set(root, L); save(L); if (watching) watch(true); }      // a new list is watched too when the switch is on
       if (o.onProgress) o.onProgress({ count: n, at: "" });
       return { root, count: n, stopped: stopped() };
     } finally { building.delete(root); }
@@ -125,7 +125,7 @@ module.exports = function (app) {
       for (const d of node.d || []) stack.push([d, add(d.n, me, d.s || 0, d.m, true, d.a)]);
     }
     const L = Object.assign({ root, at: Date.now(), names, exact: exact === undefined ? process.platform !== "win32" : !!exact, count: n }, A);
-    lists.set(root, L); save(L); if (watchers.size) watch(true);
+    lists.set(root, L); save(L); if (watching) watch(true);
     return { root, count: n };
   }
 
@@ -218,7 +218,7 @@ module.exports = function (app) {
 
   /* ---- keeping the lists up to date while the app runs: Windows says what changed under each drive; the folders that
      changed are read again a moment later (new names added, gone ones taken out) */
-  const watchers = new Map(); let pending = new Map(), timer = 0;
+  const watchers = new Map(); let pending = new Map(), timer = 0, watching = false;      // watching: the Settings switch (the first list made after it was turned on was missed: 12-17)
   // children of each folder as linked lists (first child, next sibling): made once, the first time a list is updated
   function kids(L) {
     if (L.first && L.first.length >= L.parent.length) return;
@@ -258,7 +258,7 @@ module.exports = function (app) {
     return true;
   }
   function watch(on) {
-    ensure();
+    ensure(); watching = !!on;
     for (const w of watchers.values()) { try { w.close(); } catch {} } watchers.clear();
     if (!on) return;
     for (const L of lists.values()) {
@@ -271,16 +271,19 @@ module.exports = function (app) {
       } catch {}
     }
   }
-  let saveT = 0;
+  // 12-17 sweep: the lists changed since the last write are kept across flushes (a second drive's change used to drop the
+  // first one's from the write), and a list that was forgotten or made again meanwhile is never written back over it
+  let saveT = 0; const unsaved = new Set();
+  const current = (L) => lists.get(L.root) === L;
   function flush() {
-    const todo = pending; pending = new Map(); const touched = new Set();
-    for (const [d, L] of todo) { if (refreshDir(L, d)) touched.add(L); }
-    clearTimeout(saveT); saveT = setTimeout(() => { for (const L of touched) { L.at = Date.now(); save(L); } }, 60000); if (saveT.unref) saveT.unref();       // written back once things calm down
+    const todo = pending; pending = new Map();
+    for (const [d, L] of todo) { if (current(L) && refreshDir(L, d)) unsaved.add(L); }
+    clearTimeout(saveT); saveT = setTimeout(() => { for (const L of unsaved) if (current(L)) { L.at = Date.now(); save(L); } unsaved.clear(); }, 60000); if (saveT.unref) saveT.unref();       // written back once things calm down
   }
 
   return {
     status: () => (ensure(), { drives: [...lists.values()].map((L) => ({ root: L.root, count: L.count, at: L.at, exact: !!L.exact })).concat([...building].filter((r) => !lists.has(r)).map((r) => ({ root: r, count: 0, at: 0 }))).map((d) => Object.assign(d, { building: building.has(d.root) })), total: [...lists.values()].reduce((a, L) => a + L.count, 0), watching: watchers.size > 0 }),
     build, fromTree, search, watch, loaded: () => loaded,
-    forget: (root) => { ensure(); lists.delete(String(root)); try { fs.rmSync(fileOf(root), { force: true }); } catch {} return true; },
+    forget: (root) => { ensure(); root = String(root); const w = watchers.get(root); if (w) { try { w.close(); } catch {} watchers.delete(root); } for (const [d, L] of pending) if (L.root === root) pending.delete(d); lists.delete(root); try { fs.rmSync(fileOf(root), { force: true }); } catch {} return true; },
   };
 };
