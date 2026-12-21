@@ -1,4 +1,4 @@
-<!-- source-sha256: 31d6b2c03aaa7bf064251bce3ccbc32cbd19c3f907f5bcc1785af59d8fedf35d -->
+<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
 > Эта страница переведена автоматически и может содержать ошибки. Основной считается страница на английском: [README.md](README.md).
 
 # aGoldenStorage
@@ -20,7 +20,7 @@
 
 ## Особая благодарность
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): человеческий мозг, тестирование и идеи
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): человеческий мозг, тестирование и идеи
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): человеческий мозг, тестирование и идеи
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): человеческий мозг, тестирование и идеи
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): человеческий мозг, тестирование и идеи

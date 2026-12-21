@@ -1,4 +1,4 @@
-<!-- source-sha256: 31d6b2c03aaa7bf064251bce3ccbc32cbd19c3f907f5bcc1785af59d8fedf35d -->
+<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
 > 本頁面為機器翻譯，可能有錯誤。以英文頁面為準：[README.md](README.md)
 
 # aGoldenStorage
@@ -18,7 +18,7 @@
 
 ## 特別感謝
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y))：人類大腦、測試與點子
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley))：人類大腦、測試與點子
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto))：人類大腦、測試與點子
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil))：人類大腦、測試與點子
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo))：人類大腦、測試與點子

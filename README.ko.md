@@ -1,4 +1,4 @@
-<!-- source-sha256: 31d6b2c03aaa7bf064251bce3ccbc32cbd19c3f907f5bcc1785af59d8fedf35d -->
+<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
 > 이 페이지는 기계 번역되었으며 오류가 있을 수 있습니다. 영어 페이지가 기준입니다: [README.md](README.md)
 
 # aGoldenStorage
@@ -20,7 +20,7 @@
 
 ## 특별 감사
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): 인간 두뇌, 테스트 및 아이디어
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): 인간 두뇌, 테스트 및 아이디어
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): 인간 두뇌, 테스트 및 아이디어
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): 인간 두뇌, 테스트 및 아이디어
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): 인간 두뇌, 테스트 및 아이디어

@@ -1,4 +1,4 @@
-<!-- source-sha256: 31d6b2c03aaa7bf064251bce3ccbc32cbd19c3f907f5bcc1785af59d8fedf35d -->
+<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
 > Bu sayfa makine çevirisidir ve hatalar içerebilir. Esas alınan sayfa İngilizce olandır: [README.md](README.md).
 
 # aGoldenStorage
@@ -20,7 +20,7 @@ Uygulama, cihazınızın diline sahipse o dilde, yoksa İngilizce olarak açıl�
 
 ## Özel teşekkürler
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): insan beyni, test ve fikirler
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): insan beyni, test ve fikirler
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): insan beyni, test ve fikirler
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): insan beyni, test ve fikirler
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): insan beyni, test ve fikirler

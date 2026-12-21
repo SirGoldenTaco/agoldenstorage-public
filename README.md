@@ -20,7 +20,7 @@ time: a menu you can fold, with a search box, each language written in its own n
 
 ## Special thanks
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): human brain, testing & ideas
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): human brain, testing & ideas
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): human brain, testing & ideas
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): human brain, testing & ideas
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): human brain, testing & ideas
