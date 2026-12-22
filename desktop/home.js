@@ -160,7 +160,7 @@ function netAllowed(u) {
   if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || !h.includes(".") && !h.includes(":")) return true;
   if (/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === "::1" || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h)) return true;
   if (h === "api.github.com" && /^\/repos\/SirGoldenTaco\/[^/]+\/releases(\/|$)/i.test(p)) return true;
-  if (h === "github.com" && /^\/SirGoldenTaco\/[^/]+\/releases\/download\//i.test(p)) return true;
+  if (h === "github.com" && /^\/SirGoldenTaco\/[^/]+\/releases\/(download\/|latest$)/i.test(p)) return true;
   if (h === "objects.githubusercontent.com" || h === "release-assets.githubusercontent.com") return true;
   return false;
 }
@@ -202,8 +202,23 @@ if (!global.agNetGuard) {
  * PC stays direct (NO_PROXY), so a tool talking to 127.0.0.1 still works. A program that ignores
  * these settings isn't stopped by them: the feature that starts it should ask the switch itself. */
 const DEAD_PROXY = "http://127.0.0.1:9", NO_PROXY = "127.0.0.1,localhost,::1,.local";
+/* Another aGolden app started this way (the Hub opening Music, say) got these settings too, so its own tools stayed
+ * offline even with its own switch on (12-20). offlineEnv keeps the real values in AG_NET_SAVED, and every app puts
+ * them back as it starts: from then on only its own switch decides what its programs get. */
+const NET_KEYS = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy", "NO_PROXY", "no_proxy",
+  "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE", "PIP_NO_INDEX", "GIT_TERMINAL_PROMPT"];
+if (process.env.AG_NET_SAVED) {
+  try {
+    const was = JSON.parse(process.env.AG_NET_SAVED);
+    for (const k of NET_KEYS) delete process.env[k];
+    for (const k of NET_KEYS) if (typeof was[k] === "string") process.env[k] = was[k];
+  } catch {}
+  delete process.env.AG_NET_SAVED;
+}
 function offlineEnv(env) {
-  return Object.assign({}, env || process.env, { HTTP_PROXY: DEAD_PROXY, HTTPS_PROXY: DEAD_PROXY, ALL_PROXY: DEAD_PROXY, http_proxy: DEAD_PROXY,
+  const base = env || process.env, was = {};
+  if (!base.AG_NET_SAVED) for (const k of NET_KEYS) if (typeof base[k] === "string") was[k] = base[k];
+  return Object.assign({}, base, { AG_NET_SAVED: base.AG_NET_SAVED || JSON.stringify(was), HTTP_PROXY: DEAD_PROXY, HTTPS_PROXY: DEAD_PROXY, ALL_PROXY: DEAD_PROXY, http_proxy: DEAD_PROXY,
     https_proxy: DEAD_PROXY, all_proxy: DEAD_PROXY, NO_PROXY, no_proxy: NO_PROXY, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
     HF_DATASETS_OFFLINE: "1", PIP_NO_INDEX: "1", GIT_TERMINAL_PROMPT: "0" });
 }

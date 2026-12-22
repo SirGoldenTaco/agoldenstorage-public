@@ -7,6 +7,9 @@
 "use strict";
 const DESK = !!(window.native && window.native.st);
 const PHONE = !!(window.AndroidNative && window.AndroidNative.st);
+/* phone + tablet round (owner 12-19, pick B): the width classes (stT a tablet, stM a wide one, stP a phone, stN a small phone at big text); text size zooms the page, so its own width is read (the screen's, as a page wider than the screen widens innerWidth) */
+function stFit() { if (!PHONE || !document.body) return; const w = Math.min(innerWidth, screen.width || innerWidth) / (parseFloat(getComputedStyle(document.documentElement).zoom) || 1), c = document.body.classList; c.toggle("stT", w >= 600); c.toggle("stM", w >= 760); c.toggle("stP", w >= 330 && w < 480); c.toggle("stN", w < 330); }
+addEventListener("DOMContentLoaded", stFit); addEventListener("resize", stFit); setTimeout(stFit, 0); setTimeout(stFit, 500);
 const st = (name, args) => DESK ? window.native.st(name, args || {}) : PHONE ? callAndroid("st", [name, JSON.stringify(args || {})], 6 * 3600 * 1000).then((r) => { if (r == null) throw new Error("The app didn't answer."); if (r && r.__error) throw new Error(r.__error); return r; }) : Promise.reject(new Error("Open this in the aGoldenStorage app."));
 // a long job's answer: {ok, r} or {ok:false, error}
 const jobOf = (x) => { if (!x || x.ok === false) throw new Error((x && x.error) || "It didn't work."); return x.r; };

@@ -162,6 +162,15 @@
   .crumbs .link:hover{border-color:var(--gold);color:var(--gold)}
   .crumbs .link:last-of-type{border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--card2));cursor:default}
   .map{position:relative;height:min(58vh,460px);min-height:220px;background:var(--well,#0d0f12);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  /* phone + tablet round (owner 12-19, mock-up pick B): a tablet (stT) shows the drives side by side, and from 760 (stM) the map next to its list;
+     a phone (stP) gets the tabs four to a row, a small phone at big text (stN) three to a row, and each list row's buttons under its name */
+  body.stT #drives{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}body.stT .drive:nth-last-child(2):nth-child(odd){border-bottom:0}
+  body.stM #mapBox:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 12px;align-items:start}
+  body.stM #mapBox>.crumbs,body.stM #mapBox>#curInfo,body.stM #mapBox>.card:last-child{grid-column:1/-1}body.stM #mapBox>.card:nth-of-type(1){margin-top:0!important;max-height:min(58vh,460px);overflow:auto}
+  body.stP #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}body.stP #tabs button{min-width:0;padding:9px 2px;line-height:1.15}
+  body.stN #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}body.stN #tabs button{min-width:0;padding:8px 2px;font-size:12.5px;line-height:1.15}body.stN #tabs button:last-child:nth-child(3n+1){grid-column:1/-1}
+  body.stN #wzDrive{max-width:100%;min-width:0}body.stN .wzkv{white-space:normal;overflow-wrap:anywhere}body.stN .kinds{grid-template-columns:minmax(0,1fr)}
+  body.stN .li,body.stN .pick{flex-wrap:wrap}body.stN .li>.acts{flex-basis:100%;padding-left:20px}body.stN .pick>.sz{flex-basis:100%;padding-left:28px}
   .tm{position:absolute;overflow:hidden;border-radius:4px;padding:4px 6px;color:#fff;font-size:12px;line-height:1.25;cursor:default;box-sizing:border-box;margin:1px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
   .tm.dir{cursor:pointer}.tm.dir:hover{filter:brightness(1.15)}.tm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.tm small{opacity:.85}
   .tm.more{color:var(--dim)}
@@ -771,7 +780,9 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   try { z = parseFloat(localStorage.getItem(KEY)) || 1; } catch (e) {}
   function idx() { var b = 0; for (var i = 0; i < STEPS.length; i++) if (Math.abs(STEPS[i] - z) < Math.abs(STEPS[b] - z)) b = i; return b; }
   function apply(say) {
-    document.documentElement.style.zoom = z;
+    // the window's real zoom when the app offers it (kit zoom-preload.txt, 12-19), else CSS zoom (phones, pages without it)
+    var real = false; try { real = !!(window.agPageZoom && window.agPageZoom(z)); } catch (e) {}
+    document.documentElement.style.zoom = real ? "" : z;
     try { localStorage.setItem(KEY, z); } catch (e) {}
     try { window.dispatchEvent(new Event("resize")); } catch (e) {}   // drawn pictures (the Space map) redraw sharp at the new size
     var v = document.querySelectorAll(".agts .v");
@@ -851,6 +862,8 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   function place(d) {                       // into the window's corner, whatever column the page itself is laid out in
     // the row is as wide as the window; the app's text size (page zoom) is undone here, or it runs off the right edge
     var z = 1, e; for (e = d.parentNode; e && e.nodeType === 1; e = e.parentNode) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+    // the text size for sizes in vw elsewhere (vw grows with the page zoom: 42vw at 200% text was 84% of the window)
+    var rt = document.documentElement; if (rt.style.getPropertyValue("--agz") !== String(z)) rt.style.setProperty("--agz", String(z));
     // the screen's width, not the page's: a page that grew wider made this wider again, and at 200% text the old 200 px
     // floor alone was wider than a small phone
     var w = Math.max(120, (document.documentElement.clientWidth || window.innerWidth) / z - 20);
@@ -863,7 +876,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     fit(d); lone(d);
   }
   /* One row (owner 12-17, top bar pick A): when the name, the tabs and the right-hand part don't fit on one line (big text,
-     a smaller window), the row first gets class agS (an app shortens its own things there: Gen's card meter shows just its
+     a smaller window), the row first gets class agS (an app shortens its own things there: a card meter shows just its
      bar and the GB in use), then, if it still doesn't fit, agI: Check for updates and Settings show only their icons (their
      words stay in the button for screen readers, and show when you point at it). With room again the words come back, and
      when even the icons can't make one row (a small window) nothing is shortened: the row wraps with its words, as before. */
@@ -959,7 +972,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       if (isUpd) updFeedback(b);
       if (isUpd) {                                   // its status line goes with it
         var st = document.getElementById("updMsg") || document.getElementById("updStatus") || (from && from.querySelector && from.querySelector("span[id]:not(#verbar)"));
-        if (st && !d.contains(st) && !st.querySelector("button,input")) { st.style.cssText += ";font:600 12px/1.3 system-ui,sans-serif;opacity:.75;color:inherit;max-width:42vw"; right.insertBefore(st, b); }
+        if (st && !d.contains(st) && !st.querySelector("button,input")) { st.style.cssText += ";font:600 12px/1.3 system-ui,sans-serif;opacity:.75;color:inherit;max-width:calc(42vw / var(--agz,1))"; right.insertBefore(st, b); }
       }
       if (from) leftovers.push(from);
       moved = true;
@@ -1126,18 +1139,19 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
   var T = FR ? { h: "Configuration de départ", run: "Refaire la configuration de départ", runWhy: "Passe en revue tous les réglages, un groupe à la fois.", skip: "Passer la configuration", back: "Retour", next: "Suivant", done: "Terminer",
       welcome: "Bienvenue dans ", upnext: "Ensuite", upd: "Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.", hello: "Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", again: "Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.",
-      step: "Étape ", of: " sur ", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
+      step: "Étape {1} sur {2}", of: "sur", end: "Tout est prêt", endWhy: "Vos choix sont enregistrés. Tout se change plus tard dans Réglages.", start: "Commencer",
       fast: "Tout est déjà réglé sur des choix sensés.", fastWhy: "Voici ce qui est activé en ce moment. Gardez tout, ou appuyez sur Modifier pour ajuster un groupe.", keep: "Tout garder et commencer", change: "Modifier", shut: "Fermer", on: "activé", off: "désactivé", lang: "Langue",
       hello2: "Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.", swOn: "{1} sur {2} interrupteurs activés dans ce groupe", hi: "Bienvenue", begin: "C'est parti", langWhy: "La langue dans laquelle l'app s'affiche.", theme: "Thème", changed: "Ce que vous avez changé · {1}", nochange: "Rien n'a changé pour l'instant : tout reste comme avant.", undo: "Annuler",
       look: "Voici à quoi l'app ressemblera", lookWhy: "Suit vos choix au fur et à mesure : thème, taille du texte, langue, la barre aGoldenHub.", leave: "changez ce que vous voulez, ou laissez tel quel",
       bring: "Reprendre les réglages d'une autre app aGolden", bringWhy: "Son thème, sa langue, la barre aGoldenHub et les interrupteurs de Fenêtre. Désactivé au départ.", bringGo: "Les reprendre" }
     : { h: "Start setup", run: "Run the start setup again", runWhy: "Goes through every setting again, one group at a time.", skip: "Skip the start setup", back: "Back", next: "Next", done: "Done",
       welcome: "Welcome to ", upnext: "Up next", upd: "If you just updated from an older version, your settings are kept as they are: these screens show them as they are now.", hello: "A few screens go through every setting, one group at a time. Change what you want, or leave everything as it is: nothing changes unless you change it.", again: "You can run this again any time: Settings → Start setup.",
-      step: "Step ", of: " of ", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start",
+      step: "Step {1} of {2}", of: "of", end: "All set", endWhy: "Your choices are saved. Everything can be changed later in Settings.", start: "Start",
       fast: "Everything is already set to sensible choices.", fastWhy: "Here is what is on right now. Keep it all, or press Change on a line to adjust that group.", keep: "Keep everything and start", change: "Change", shut: "Close", on: "on", off: "off", lang: "Language",
       hello2: "Change what you want, or leave everything as it is: nothing changes unless you change it.", swOn: "{1} of {2} switches on in this group", hi: "Welcome", begin: "Let's go", langWhy: "The language the app shows itself in.", theme: "Theme", changed: "What you changed · {1}", nochange: "Nothing changed yet: everything stays as it was.", undo: "Undo",
       look: "This is how the app will look", lookWhy: "Follows your choices as you make them: theme, text size, language, the aGoldenHub bar.", leave: "change what you want, or leave it as it is",
       bring: "Bring settings from another aGolden app", bringWhy: "Its theme, language, aGoldenHub bar and Window switches. Off at first.", bringGo: "Bring them over" };
+  var stepOf = function (a, b) { return T.step.replace("{1}", a).replace("{2}", b); };      // one whole line ("Step 2 of 9"), so the translations find it
   var TH = FR ? { light: "Clair", dark: "Sombre", amoled: "AMOLED" } : { light: "Light", dark: "Dark", amoled: "AMOLED" };
   /* the step you were on, when the app closes in the middle of the start setup: it opens there again */
   var remember = function (s) { try { localStorage.setItem("ag-setup-at", JSON.stringify({ k: s.k, t: s.t })); } catch (e) {} };
@@ -1344,7 +1358,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     "#ag-setup-o .agl.agj{grid-template-columns:minmax(280px,380px) minmax(0,1fr)}" +
     "#ag-setup-o .agj-panel{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--line,#2c3038);border-radius:16px;background:linear-gradient(170deg,rgba(226,177,60,.13),transparent 60%),var(--card,#1b1e24)}" +
     "#ag-setup-o .agj-ic{width:88px;height:88px;border-radius:24px;display:grid;place-items:center;color:#e2b13c;background:rgba(226,177,60,.12);border:1px solid rgba(226,177,60,.45)}" +
-    "#ag-setup-o .agj-st{color:#e2b13c;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.08em}#ag-setup-o .agj-panel h2{margin:0!important;padding:0!important;border:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:800 28px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}" +
+    "#ag-setup-o .agj-st{text-transform:uppercase;color:#e2b13c;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.08em}#ag-setup-o .agj-panel h2{margin:0!important;padding:0!important;border:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:800 28px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif!important;color:var(--text,#eceef2)!important}" +
     "#ag-setup-o .agj-box{box-sizing:border-box;border:1px solid var(--line,#2c3038);border-radius:14px;background:var(--card,#1b1e24);padding:14px 16px}#ag-setup-o .agj-box>.card{border:0!important;background:none!important;padding:0!important;margin:0!important;box-shadow:none!important}" +
     "#ag-setup-o .agj-panel p{margin:0;color:var(--dim,#9aa1ad);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}" +
     "#ag-setup-o .agj-ring{display:flex;gap:14px;align-items:center;color:var(--text,#eceef2)}#ag-setup-o .agj-ring small{color:var(--dim,#9aa1ad);font-size:13px}" +
@@ -1388,11 +1402,11 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       at = i; putBack(); body.textContent = ""; body.scrollTop = 0;
       try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: i } })); } catch (e) {}      // the app fills in what its cards show (lists, folders, hotkeys), as it does when Settings opens
       var dots = o.querySelectorAll(".agsu-dots i"); for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? "on" : "";
-      o.querySelector(".agsu-st").textContent = T.step + (i + 1) + T.of + n;
+      o.querySelector(".agsu-st").textContent = stepOf(i + 1, n);
       { var gi = i - 1 - L, isG = gi >= 0 && gi < list.length;        // the phone's header: a big number on the settings screens only
         o.querySelector(".agsu-n").textContent = isG ? String(gi + 1) : "";
         o.querySelector(".agsu-ht").textContent = L && i === 0 ? T.lang : i === L ? T.welcome + APP : i === n - 1 ? T.end : list[gi].title;
-        o.querySelector(".agsu-hs").textContent = isG ? T.step + (gi + 1) + T.of + list.length : ""; }
+        o.querySelector(".agsu-hs").textContent = isG ? stepOf(gi + 1, list.length) : ""; }
       var back = o.querySelector(".agsu-back"), next = o.querySelector(".agsu-next");
       back.textContent = T.back; back.hidden = i === 0;
       next.textContent = i === L ? T.start : i === n - 1 ? T.done : T.next;
@@ -1552,7 +1566,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
           b.onclick = function () { go(i); }; rail.appendChild(b);
         });
         var ds = dots.children; for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : seen[d] ? "done" : "";
-        o.querySelector(".agsu-st").textContent = T.step + (cur + 1) + T.of + S.length;
+        o.querySelector(".agsu-st").textContent = stepOf(cur + 1, S.length);
       }
       function head(s, sub) {
         var h = document.createElement("div"); h.className = "agl-h"; var ic = document.createElement("span"); ic.className = "agl-hi"; ic.appendChild(icon(iconFor(s), 30));
@@ -1630,13 +1644,13 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       function paintSide() {
         side.textContent = ""; var s = S[cur];
         var ic = document.createElement("span"); ic.className = "agj-ic"; ic.appendChild(icon(iconFor(s), 46)); side.appendChild(ic);
-        var st = document.createElement("small"); st.className = "agj-st"; st.textContent = (T.step + (cur + 1) + T.of + S.length).toUpperCase(); side.appendChild(st);
+        var st = document.createElement("small"); st.className = "agj-st"; st.textContent = stepOf(cur + 1, S.length); side.appendChild(st);
         var h = document.createElement("h2"); h.textContent = s.k === "welcome" ? T.welcome + APP : s.t; side.appendChild(h);
         var p = document.createElement("p"); p.textContent = s.k === "lang" ? T.langWhy : s.k === "welcome" ? T.fast : s.k === "end" ? T.endWhy : T.hello2; side.appendChild(p);
         var rr = document.createElement("div"); rr.className = "agj-ring";
         if (s.k === "g") { var cs = chipsOf(list[s.i]).filter(function (c) { return c.sw; }), on = cs.filter(function (c) { return c.on; }).length;
           if (cs.length) { rr.appendChild(ring(88, on, cs.length, T.on)); var t = document.createElement("small"); t.textContent = T.swOn.replace("{1}", on).replace("{2}", cs.length); rr.appendChild(t); } }
-        else { rr.appendChild(ring(88, cur + 1, S.length, T.of.trim())); var t2 = document.createElement("small"); t2.textContent = T.step + (cur + 1) + T.of + S.length; rr.appendChild(t2); }
+        else { rr.appendChild(ring(88, cur + 1, S.length, T.of)); var t2 = document.createElement("small"); t2.textContent = stepOf(cur + 1, S.length); rr.appendChild(t2); }
         if (rr.children.length) side.appendChild(rr);
         var ch = changes();
         if (s.k !== "end") { var cc = document.createElement("div"); cc.className = "agl-chg"; var hh = document.createElement("b"); hh.textContent = ch.length ? T.changed.replace("{1}", ch.length) : T.nochange; cc.appendChild(hh);
@@ -2109,7 +2123,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
         "#ag-logs .agl-row{display:flex;flex-wrap:wrap;gap:8px}#ag-logs .agl-row button{flex:1 1 160px;width:auto;margin:0}#ag-logs .agl-m button{width:auto;margin:6px 0 0}" +
         "#ag-logs .agl-o,#ag-logs .agl-m{font-size:13px;opacity:.9;margin:8px 0 0;overflow-wrap:anywhere}#ag-logs .agl-o:empty,#ag-logs .agl-m:empty{display:none}" +
         "#ag-logs .agl-armed{border-color:#e05252!important;color:#e05252!important}" +
-        "#ag-logs textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:80px;height:240px;max-height:50vh;resize:vertical;margin:8px 0 0;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}";
+        "#ag-logs textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:80px;height:240px;max-height:50vh;resize:vertical;margin:8px 0 0;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}#ag-logs textarea[hidden]{display:none}";
       document.head.appendChild(st);
     }
     c.innerHTML = '<div class="sec" style="margin-top:0">' + T.h + '</div><p class="agl-p">' + T.why + '</p><p class="agl-n"></p>' +
@@ -2989,7 +3003,7 @@ details.card>summary::marker{content:""}
     "#ag-hubcard .agh-box{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0 10px;border-left:2px solid var(--gold,#e3b341);background:rgba(227,179,65,.06)}";
   var rolls = [], at = Math.floor(Math.random() * APPS.length), timer = 0;
   function rollEl() { var r = document.createElement("div"); r.className = "agh-roll"; r.innerHTML = "<img alt=''><b></b><span></span>"; rolls.push(r); fill(r); return r; }
-  function fill(r) { var a = APPS[at % APPS.length]; if (!a) return; r.querySelector("img").src = a.i; r.querySelector("b").textContent = a.n; r.querySelector("span").textContent = FR ? a.fr : a.en; r.title = a.n + " · " + (FR ? a.fr : a.en); }
+  function fill(r) { var a = APPS[at % APPS.length]; if (!a) return; r.querySelector("img").src = a.i; r.querySelector("b").textContent = a.n; r.querySelector("span").textContent = FR ? a.fr : a.en; r.title = a.n + " · " + (FR ? a.fr : window.agI18n ? window.agI18n.t(a.en) : a.en); }
   function next() {
     rolls = rolls.filter(function (r) { return r.isConnected; }); if (!rolls.length || document.hidden) return;
     rolls.forEach(function (r) { r.classList.add("out"); });
@@ -3232,7 +3246,7 @@ body.ag-bk-open :not(#ag-bk):not(#ag-bk *){scrollbar-width:none!important}body.a
     var c = V.cfg, p = c.places[k] || {}, s = (c.state || {})[k];
     if (!p.on) return [false, T("off")];
     if (k === "usb" && !V.usbHere) return [true, T("waiting for the key")];
-    if ((k === "webdav" || k === "sync") && V.netOff) return [true, T("paused: Internet is off (Settings → AI/Internet)")];
+    if (k === "webdav" && V.netOff) return [true, T("paused: Internet is off (Settings → AI/Internet)")];
     if (s && !s.ok) return [true, T("didn't work last time")];
     return [true, s ? "✓ " + T("up to date") : T("not copied yet")];
   }
