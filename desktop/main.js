@@ -25,6 +25,7 @@ app.on("web-contents-created", (_e, wc) => {
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const tx = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // Windows' own dialogs in the app's language
 const { spawn, execFile } = require("child_process");
 const S = require("./scan"), C = require("./clean");
 let FIND = null; const F = () => FIND || (FIND = require("./find")(app));      // Find: the search lists (made on first use)
@@ -178,7 +179,7 @@ const calls = {
   oldDownloads: async (_e, a) => C.oldDownloads(+a.days || 30, app.getPath("downloads")),
   stop: async (_e, a) => { const j = jobs.get(String(a.kind)); if (j) j.stop = true; return true; },
   sizeOf: async (_e, a) => S.sizeOf(String(a.path)),
-  pickFolder: async () => { const r = await dialog.showOpenDialog(win, { title: "Choose a folder", properties: ["openDirectory"] }); return { path: r.canceled ? "" : r.filePaths[0] || "" }; },
+  pickFolder: async () => { const r = await dialog.showOpenDialog(win, { title: tx("Choose a folder"), properties: ["openDirectory"] }); return { path: r.canceled ? "" : r.filePaths[0] || "" }; },
   list: async (_e, a) => {          // one folder's own content (for "look inside" before removing)
     const p = String(a.path), out = [];
     for (const ent of fs.readdirSync(p, { withFileTypes: true }).slice(0, 500)) { let st = null; try { st = fs.lstatSync(path.join(p, ent.name)); } catch {} out.push({ n: ent.name, dir: ent.isDirectory(), s: st ? st.size : 0, m: st ? st.mtimeMs : 0 }); }
@@ -243,7 +244,7 @@ ipcMain.handle("update-check", async () => {
   const current = app.getVersion(), page = RELEASES;
   // the newest version from where the release page's address points (not counted against GitHub's hourly limit)
   try {
-    const res = await fetch(page, { redirect: "manual", headers: { "User-Agent": APP } });
+    const res = await fetch(page, { redirect: "manual", headers: { "User-Agent": "aGoldenStorage" } });
     if (res.status === 429) return { ok: false, error: "rate-limit", reset: Math.floor(Date.now() / 1000) + (Number(res.headers.get("retry-after")) || 3600), current };
     const loc = res.headers.get("location") || "", v = /\/releases\/tag\/v?([^/?#]+)$/.exec(loc);
     if (!v) return { ok: false, error: res.status === 404 || /\/releases\/?$/.test(loc) ? "http-404" : "http-" + res.status, current };
@@ -257,7 +258,7 @@ ipcMain.handle("update-install", async (e) => {
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   try {
-    let res = await fetch(exeAssetUrl, { headers: { "User-Agent": APP }, redirect: "manual" });          // the plain download link: no key, not counted
+    let res = await fetch(exeAssetUrl, { headers: { "User-Agent": "aGoldenStorage" }, redirect: "manual" });          // the plain download link: no key, not counted
     if (res.status >= 300 && res.status < 400) res = await fetch(res.headers.get("location"));
     if (!res.ok) return { ok: false, error: "http-" + res.status };
     const total = Number(res.headers.get("content-length")) || 0;

@@ -264,7 +264,7 @@ A pergunta **Sair …?** (exibida quando **Perguntar antes de sair** está ativa
   ```
 
 - **SHA-256 and VirusTotal:** cada lançamento lista o SHA-256 de cada arquivo e vincula a varredura do VirusTotal (cerca de 70 motores de antivírus).
-- **No log server:** o aplicativo não possui nenhum endereço para enviar logs ou relatórios.
+- **Sem servidor de registros:** o aplicativo não possui nenhum endereço para enviar logs ou relatórios.
 
 ## Construa você mesmo
 

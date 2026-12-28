@@ -198,7 +198,7 @@ Her soru ve mesaj, kendi görünümüne sahip olan uygulamanın kendi açılır 
   ```
 
 - **SHA-256 and VirusTotal:** her sürüm, her dosyanın SHA-256 değerini listeler ve VirusTotal taramasına (yaklaşık 70 antivirüs motoru) bağlantı verir.
-- **No log server:** uygulamanın log veya rapor göndermek için bir adresi yoktur.
+- **Log sunucusu yok:** uygulamanın log veya rapor göndermek için bir adresi yoktur.
 
 ## Kendiniz oluşturun
 

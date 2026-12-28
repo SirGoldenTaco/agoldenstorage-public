@@ -243,7 +243,7 @@ Pytanie **Wyjść …?** (wyświetlane, gdy **Pytaj przed wyjściem** jest włą
   ```
 
 - **SHA-256 and VirusTotal:** każda wersja zawiera SHA-256 każdego pliku oraz link do skanu VirusTotal (około 70 silników antywirusowych).
-- **No log server:** aplikacja nie posiada adresu, na który wysyłałaby dzienniki lub raporty.
+- **Brak serwera logów:** aplikacja nie posiada adresu, na który wysyłałaby dzienniki lub raporty.
 
 ## Zbuduj to samodzielnie
 

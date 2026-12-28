@@ -7,8 +7,8 @@
 "use strict";
 const DESK = !!(window.native && window.native.st);
 const PHONE = !!(window.AndroidNative && window.AndroidNative.st);
-/* phone + tablet round (owner 12-19, pick B): the width classes (stT a tablet, stM a wide one, stP a phone, stN a small phone at big text); text size zooms the page, so its own width is read (the screen's, as a page wider than the screen widens innerWidth) */
-function stFit() { if (!PHONE || !document.body) return; const w = Math.min(innerWidth, screen.width || innerWidth) / (parseFloat(getComputedStyle(document.documentElement).zoom) || 1), c = document.body.classList; c.toggle("stT", w >= 600); c.toggle("stM", w >= 760); c.toggle("stP", w >= 330 && w < 480); c.toggle("stN", w < 330); }
+/* phone + tablet round (owner 12-19, pick B): the width classes (stT a tablet, stM a wide one, stN a small phone at big text); text size zooms the page, so its own width is read (the screen's, as a page wider than the screen widens innerWidth) */
+function stFit() { if (!PHONE || !document.body) return; const w = Math.min(innerWidth, screen.width || innerWidth) / (parseFloat(getComputedStyle(document.documentElement).zoom) || 1), c = document.body.classList; c.toggle("stT", w >= 600); c.toggle("stM", w >= 760); c.toggle("stN", w < 330); }
 addEventListener("DOMContentLoaded", stFit); addEventListener("resize", stFit); setTimeout(stFit, 0); setTimeout(stFit, 500);
 const st = (name, args) => DESK ? window.native.st(name, args || {}) : PHONE ? callAndroid("st", [name, JSON.stringify(args || {})], 6 * 3600 * 1000).then((r) => { if (r == null) throw new Error("The app didn't answer."); if (r && r.__error) throw new Error(r.__error); return r; }) : Promise.reject(new Error("Open this in the aGoldenStorage app."));
 // a long job's answer: {ok, r} or {ok:false, error}
@@ -19,7 +19,6 @@ window.__stProgress = (kind, json) => { const f = progress[kind]; if (f) { try {
 
 let INFO = { platform: DESK ? "windows" : PHONE ? "android" : "web", drives: [], admin: false };
 const WIN = () => INFO.platform === "windows";
-const SEP = () => (WIN() ? "\\" : "/");
 const OPT = Object.assign({ forGood: false, bigMB: 25, recentToo: false, dupMB: 1, level: PHONE ? "basic" : "detailed", findScan: false, findWatch: false, readFast: false }, store.get("opt", {}));
 /* Space view: Basic (the map of one folder at a time and its list) or Detailed (WizTree-style); both are ready after a scan */
 function applyLevel() {
@@ -65,10 +64,32 @@ async function removePaths(paths, what) {
 /* ================================================================ Space: drives, scan, map */
 let SCAN = null;          // the last scan of this device: { root, tree, big, exts, … }
 let mapView = null;       // { scan, path: [nodes from the root], readonly }
+/* the phone look (12-23, kit phonelook.html): the free room and what fills it in one panel; Scan and its progress are in it, not in a second card */
+const LOOK = () => !!(window.agPhone && agPhone.on), SCANFOLDER = document.getElementById("scanFolder"), short = (n) => fmtSize(n).replace(/\.00(?= )/, "");
+function phoneDrive(d, onScan) {
+  const used = Math.max(0, d.total - d.free), pct = d.total ? Math.round((used / d.total) * 100) : 0, scan = SCAN && same(SCAN.root, d.path) ? SCAN : null, row = el("div", "drive");
+  const key = el("div", "stkey"), tx = el("div"); tx.append(el("strong", null, "free of " + short(d.total)), el("small", null, short(used) + " used" + (d.label ? " · " + d.label : ""))); key.append(el("b", null, short(d.free)), tx);
+  const seg = el("div", "stseg"), leg = el("div", "stleg"), add = (c, n, name) => { if (n <= 0) return; const i = el("i"); i.style.cssText = "flex:" + n / Math.max(1, d.total) + ";background:" + c; seg.appendChild(i); if (name) { const l = el("span"), q = el("i"); q.style.background = c; l.append(q, name + " ", el("b", null, short(n))); leg.appendChild(l); } };
+  if (scan) {
+    const by = {}; let sum = 0; for (const [e, v] of Object.entries(scan.exts || {})) { const k = kindOf("x" + (e[0] === "." ? e : "." + e)); by[k] = (by[k] || 0) + v.s; }
+    for (const [k, n] of Object.entries(by).filter((x) => x[0] !== "other").sort((a, b) => b[1] - a[1])) { add(COLORS[k], n, { video: "Videos", picture: "Pictures", sound: "Music", archive: "Archives", program: "Apps and games", document: "Documents" }[k]); sum += n; }
+    add(COLORS.other, used - sum, "Everything else");
+  } else add("#7d8796", used, "");
+  add("var(--card2)", d.free, "");
+  const acts = el("div", "acts"); acts.append(btn(scan ? "Scan again" : "Scan", "small", () => onScan(d.path)), SCANFOLDER);
+  row.append(key, seg, leg, acts); agPhone.status(pct + "% used", pct >= 90 ? "bad" : pct >= 80 ? "warn" : "ok", "space"); return row;
+}
+function phoneLook() {
+  if (!LOOK()) return; $("tabUninstall").hidden = $("tabSplit").hidden = $("savedRow").hidden = $("savedList").hidden = true;      // only in the computer app
+  $("fdQ").placeholder = "Search every file and folder name…"; if (!SCAN) $("wzMsg").textContent = "Scan it to see what takes the room.";
+  $("drivesCard").append($("wzMsg"), $("wzBar"), $("scanStop")); drawDrives($("drives"), INFO.drives || [], scanHere); if (mapView) drawMap();
+}
+addEventListener("agphone", phoneLook);
 function drawDrives(box, drives, onScan) {
   box.textContent = "";
   if (!drives.length) { box.appendChild(el("div", "empty", "No drives found.")); return; }
   for (const d of drives) {
+    if (LOOK() && box.id === "drives" && d === drives[0]) { box.appendChild(phoneDrive(d, onScan)); continue; }
     const used = Math.max(0, d.total - d.free), pct = d.total ? Math.round((used / d.total) * 100) : 0;
     const row = el("div", "drive");
     const top = el("div", "dtop"); top.append(el("b", null, (d.label ? d.label + " " : "") + "(" + d.path + ")"), el("span", "dim", fmtSize(d.free) + " free of " + fmtSize(d.total)));
@@ -193,7 +214,7 @@ function drawMap() {
   const W = map.clientWidth || 600, H = map.clientHeight || 360;
   for (const r of squarify(items, 0, 0, W, H)) {
     const it = r.it, b = el("div", "tm" + (it.dir ? " dir" : "") + (it.more ? " more" : ""));
-    const shade = it.dir ? "hsl(39," + (48 + (items.indexOf(it) % 3) * 8) + "%," + (34 + (items.indexOf(it) % 4) * 5) + "%)" : it.more ? COLORS.more : COLORS[kindOf(it.n)];      // neighbouring folders in slightly different golds
+    const shade = it.dir && LOOK() ? "hsl(214,13%," + (30 + (items.indexOf(it) % 4) * 5) + "%)" : it.dir ? "hsl(39," + (48 + (items.indexOf(it) % 3) * 8) + "%," + (34 + (items.indexOf(it) % 4) * 5) + "%)" : it.more ? COLORS.more : COLORS[kindOf(it.n)];      // neighbouring folders in slightly different golds
     b.style.cssText = `left:${r.x}px;top:${r.y}px;width:${Math.max(0, r.w - 2)}px;height:${Math.max(0, r.h - 2)}px;background:${shade}`;
     b.title = it.n + " · " + fmtSize(it.s) + (it.dir ? " · " + it.dir.f.toLocaleString() + " files" : "");
     if (r.w > 60 && r.h > 30) { b.append(el("b", null, it.n), el("small", null, fmtSize(it.s))); }
@@ -204,8 +225,8 @@ function drawMap() {
   const list = $(pre + "list"); list.textContent = "";
   for (const it of items.slice(0, 200)) {
     const row = el("div", "li");
-    const sw = el("i", "sq"); sw.style.background = it.dir ? COLORS.folder : it.more ? COLORS.more : COLORS[kindOf(it.n)];
-    const t = el("div", "t"); t.append(el("span", null, (it.dir ? "📁 " : "") + it.n), el("small", null, fmtSize(it.s) + " · " + Math.round((it.s / Math.max(1, cur.s)) * 100) + "%" + (it.dir ? " · " + it.dir.f.toLocaleString() + " files" : it.file ? " · changed " + ago(it.file.m) : "")));
+    const sw = el("i", "sq"); sw.style.background = it.dir ? (LOOK() ? "#7d8796" : COLORS.folder) : it.more ? COLORS.more : COLORS[kindOf(it.n)];
+    const t = el("div", "t"); t.append(el("span", null, (it.dir && !LOOK() ? "📁 " : "") + it.n), el("small", null, fmtSize(it.s) + " · " + Math.round((it.s / Math.max(1, cur.s)) * 100) + "%" + (it.dir ? " · " + it.dir.f.toLocaleString() + " files" : it.file ? " · changed " + ago(it.file.m) : "")));
     const pb = el("div", "pb"); const pi = el("i"); pi.style.width = Math.max(1, Math.round((it.s / Math.max(1, items[0].s)) * 100)) + "%"; pb.appendChild(pi); t.appendChild(pb);
     row.append(sw, t);
     const acts = el("div", "acts");
@@ -661,7 +682,7 @@ function chips(box, vals, cur, fmt, on) { box.textContent = ""; for (const v of 
   } catch (e) {}
   $("dupGo").onclick = () => removeChecked($("dupList"), (g) => { for (const gr of DUP.groups) gr.files = gr.files.filter((f) => !g.has(f.p)); DUP.groups = DUP.groups.filter((gr) => gr.files.length > 1); drawDupes(); });
   $("dupFind").onclick = findDupes; $("dupStop").onclick = () => st("stop", { kind: "dupes" });
-  $("dupNew").onclick = () => pickDupes("new"); $("dupOld").onclick = () => pickDupes("old");
+  $("dupRec").onclick = recommendLinks; $("dupNew").onclick = () => pickDupes("new"); $("dupOld").onclick = () => pickDupes("old");
   $("dupPick").onclick = async () => { if (DESK) { const r = await st("pickFolder"); if (r.path) $("dupPath").value = r.path; } };
   window.addEventListener("resize", () => { if (mapView) { clearTimeout(window.__rz); window.__rz = setTimeout(drawMap, 150); } });
   bindSettings(); SPACE.bind(); drawLevelChips(); drawDupMin();

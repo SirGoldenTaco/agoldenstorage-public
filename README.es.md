@@ -258,7 +258,7 @@ La pregunta **¿Salir …?** (que se muestra cuando **Preguntar antes de salir**
   ```
 
 - **SHA-256 and VirusTotal:** cada versión lista el SHA-256 de cada archivo y enlaza su análisis de VirusTotal (aproximadamente 70 motores antivirus).
-- **No log server:** la aplicación no tiene ninguna dirección a la que enviar registros o informes.
+- **Sin servidor de registros:** la aplicación no tiene ninguna dirección a la que enviar registros o informes.
 
 ## Constrúyelo tú mismo
 

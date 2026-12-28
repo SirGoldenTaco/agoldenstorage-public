@@ -84,30 +84,46 @@ const fileName = (at, dev) => `${KEY()}-${new Date(at).toISOString().replace(/[:
 function trim(dir) { try { const l = fs.readdirSync(dir).filter((n) => n.startsWith(KEY() + "-") && n.endsWith(".agbackup")).sort(); for (const n of l.slice(0, Math.max(0, l.length - load().keep))) fs.rmSync(path.join(dir, n), { force: true }); } catch {} }
 function toFolder(dir, name, txt) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), txt); trim(dir); }
 function usbRoot(p) { return p && /^[A-Za-z]:/.test(p) ? p.slice(0, 2) + "\\" : ""; }
-async function toWebdav(name, txt) {
+async function dav(method, name, body) {      // one WebDAV file; null: it isn't there
+  if (netOff()) throw new Error("netoff");
   const w = load().places.webdav, pass = vGet("backup.webdav") || "", base = String(w.url || "").replace(/\/+$/, "");
   if (!base) throw new Error("nourl");
-  const auth = "Basic " + Buffer.from(w.user + ":" + pass).toString("base64");
-  await fetch(base + "/", { method: "MKCOL", headers: { Authorization: auth } }).catch(() => {});
-  const r = await fetch(base + "/" + encodeURIComponent(name), { method: "PUT", headers: { Authorization: auth, "content-type": "application/json" }, body: txt, signal: AbortSignal.timeout(60000) });
-  if (!r.ok && r.status !== 201 && r.status !== 204) throw new Error("webdav" + r.status);
+  const headers = { Authorization: "Basic " + Buffer.from(w.user + ":" + pass).toString("base64") }; if (body !== undefined) headers["content-type"] = "application/json";
+  const r = await fetch(base + "/" + (name ? encodeURIComponent(name) : ""), { method, headers, body, signal: AbortSignal.timeout(method === "PUT" ? 60000 : 20000) });
+  if (r.status === 404 && method !== "PUT") return null;
+  if (!r.ok) throw new Error("webdav" + r.status); return method === "GET" ? r.text() : "";
+}
+/* The copies there, newest first, are named in one small file beside them (12-27), the same one a phone keeps
+   (Backup.java), so a PC and a phone list each other's. Only names a copy of this app can have are used from it. */
+const DAVLIST = () => KEY() + "-copies.json";
+async function davIndex() {
+  const t = await dav("GET", DAVLIST()); let l = []; try { l = JSON.parse(t || "[]"); } catch {}
+  return (Array.isArray(l) ? l : []).filter((x) => x && /^[A-Za-z0-9-]{1,150}$/.test(x.id) && x.id.startsWith(KEY() + "-")).map((x) => ({ id: x.id, at: +x.at || 0, device: String(x.device || "").slice(0, 80), size: +x.size || 0, locked: !!x.locked }));
+}
+async function toWebdav(name, txt, at) {
+  await dav("MKCOL", "").catch(() => {});
+  const id = name.replace(/\.agbackup$/, ""), l = (await davIndex()).filter((x) => x.id !== id); await dav("PUT", name, txt);
+  l.unshift({ id, at, device: DEV(), size: txt.length, locked: !!load().lock });
+  await dav("PUT", DAVLIST(), JSON.stringify(l.slice(0, load().keep)));
+  for (const o of l.slice(load().keep)) await dav("DELETE", o.id + ".agbackup").catch(() => {});      // the oldest makes room, as in every other place
 }
 
 /* ---------------------------------------------------------------- making a copy */
 async function run(page, why) {
+  if (why === "look") { if (page) PAGE = page; return { ok: true }; }      // what the page holds now, for Compare: no copy is made
   const c = load(); if (busy) return { ok: false, busy: true }; if (page) PAGE = page;
   if (!c.on && why !== "now") return { ok: false, off: true };
   busy = true; const res = { ok: true, places: {} };
   try {
     const body = makeCopy(PAGE), h = hashOf(body);
-    if (why !== "now" && h === c.lastHash) { busy = false; return { ok: true, same: true }; }
+    if (why !== "now" && why !== "place" && h === c.lastHash) { busy = false; return { ok: true, same: true }; }
     let txt; try { txt = seal(body); } catch (e) { busy = false; return { ok: false, error: e.message }; }
     const name = fileName(body.at, body.device);
     toFolder(localDir(), name, txt);
     const P = c.places, mark = (k, ok, err) => { c.state[k] = { ok, at: Date.now(), err: err || "" }; res.places[k] = c.state[k]; };
     if (P.folder.on && P.folder.path) { try { toFolder(P.folder.path, name, txt); mark("folder", true); } catch (e) { mark("folder", false, "write"); } }
     if (P.usb.on && P.usb.path) { if (fs.existsSync(usbRoot(P.usb.path) || P.usb.path)) { try { toFolder(P.usb.path, name, txt); mark("usb", true); } catch { mark("usb", false, "write"); } } else { c.state.usb = Object.assign({}, c.state.usb, { waiting: true }); } }
-    if (P.webdav.on) { if (netOff()) mark("webdav", false, "netoff"); else { try { await toWebdav(name, txt); mark("webdav", true); } catch (e) { mark("webdav", false, e.message); } } }      // Internet off (Settings → AI/Internet): nothing goes online
+    if (P.webdav.on) { if (netOff()) mark("webdav", false, "netoff"); else { try { await toWebdav(name, txt, body.at); mark("webdav", true); } catch (e) { mark("webdav", false, e.message); } } }      // Internet off (Settings → AI/Internet): nothing goes online
     c.last = body.at; c.lastHash = h; save();
   } catch (e) { res.ok = false; res.error = String(e.message || e); }
   busy = false; tell(); return res;
@@ -130,11 +146,13 @@ async function list() {
   scan("here", localDir());
   if (c.places.folder.on && c.places.folder.path) scan("folder", c.places.folder.path);
   if (c.places.usb.on && c.places.usb.path) scan("usb", c.places.usb.path);
+  if (c.places.webdav.on && !netOff()) { try { for (const x of await davIndex()) add("webdav", x.id, x.at, x.device, x.size, x.locked); } catch {} }
   return out.sort((a, b) => b.at - a.at);
 }
 async function read(id, pass) {
   const l = await list(), e = l.find((x) => x.id === id); if (!e) throw new Error("gone");
-  const txt = fs.readFileSync(e.file, "utf8");
+  const txt = e.file ? fs.readFileSync(e.file, "utf8") : await dav("GET", e.id + ".agbackup");
+  if (!txt) throw new Error("gone");
   return open(txt, pass);
 }
 async function compare(id, pass) {      // what would change here: page settings, settings files and keys, by name

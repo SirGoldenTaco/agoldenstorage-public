@@ -12,6 +12,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), { execFile } = require("child_process");
 const C = require("./splitcore");
+const tx = (s) => { try { return require("./i18n-main").t(s); } catch { return s; } };      // Windows' own dialogs in the app's language
 const WIN = process.platform === "win32";
 
 module.exports = (app, shell, dialog, getWin, job) => {
@@ -64,11 +65,11 @@ module.exports = (app, shell, dialog, getWin, job) => {
 
   return {
     spDrives: async () => allPlaces(),
-    spAddPlace: async () => { const r = await dialog.showOpenDialog(getWin(), { title: "A folder for the parts", properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return ""; const p = r.filePaths[0], m = load(); if (!m.places.includes(p)) { m.places.push(p); save(); } return p; },
+    spAddPlace: async () => { const r = await dialog.showOpenDialog(getWin(), { title: tx("A folder for the parts"), properties: ["openDirectory", "createDirectory"] }); if (r.canceled) return ""; const p = r.filePaths[0], m = load(); if (!m.places.includes(p)) { m.places.push(p); save(); } return p; },
     spDropPlace: async (_e, a) => { const m = load(); m.places = m.places.filter((p) => p !== String(a.path)); save(); return true; },
-    spPickFile: async () => { const r = await dialog.showOpenDialog(getWin(), { title: "The file to split", properties: ["openFile"] }); return r.canceled ? "" : r.filePaths[0]; },
-    spPickFolder: async () => { const r = await dialog.showOpenDialog(getWin(), { title: "The folder to split", properties: ["openDirectory"] }); return r.canceled ? "" : r.filePaths[0]; },
-    spPickOut: async () => { const r = await dialog.showOpenDialog(getWin(), { title: "Where to put it back", properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; },
+    spPickFile: async () => { const r = await dialog.showOpenDialog(getWin(), { title: tx("The file to split"), properties: ["openFile"] }); return r.canceled ? "" : r.filePaths[0]; },
+    spPickFolder: async () => { const r = await dialog.showOpenDialog(getWin(), { title: tx("The folder to split"), properties: ["openDirectory"] }); return r.canceled ? "" : r.filePaths[0]; },
+    spPickOut: async () => { const r = await dialog.showOpenDialog(getWin(), { title: tx("Where to put it back"), properties: ["openDirectory", "createDirectory"] }); return r.canceled ? "" : r.filePaths[0]; },
     spMeasure: (e, a) => job(e, "spmeasure", async (me) => { const info = await C.measure(String(a.path), () => me.stop); cur = info; return { path: info.src, name: info.name, folder: info.folder, size: info.size, files: info.files, mtime: info.mtime, at: path.dirname(path.resolve(info.src)) }; }),
     spPlan: async (_e, a) => {
       if (!cur) return { parts: [], error: "Choose a file or a folder first." };
@@ -98,7 +99,7 @@ module.exports = (app, shell, dialog, getWin, job) => {
     }),
     // Join… from a part or a description you pick: its folder becomes a known place
     spPickPart: async () => {
-      const r = await dialog.showOpenDialog(getWin(), { title: "Any part of the split file, or its agsplit.json", properties: ["openFile"] }); if (r.canceled) return { id: "" };
+      const r = await dialog.showOpenDialog(getWin(), { title: tx("Any part of the split file, or its agsplit.json"), properties: ["openFile"] }); if (r.canceled) return { id: "" };
       const dir = path.dirname(r.filePaths[0]), m = C.readManifest(dir);
       if (!m) return { id: "", error: "There is no agsplit.json next to that file, so the app can't tell what it is a part of. The parts can still be put back end to end by hand, in order." };
       remember([dir]); refresh(); return { id: m.id };

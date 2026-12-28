@@ -8,6 +8,7 @@
  *   On this PC     Ollama (127.0.0.1:11434): nothing leaves this PC (not listed on phones and tablets: none runs there)
  * Keys are kept encrypted by the app (window.agVault); without it (a browser preview) they live for this run only.
  *   AGC.mount(box)          draws the choice, its key / model / test and "where it goes" into box (a Settings card)
+ *   AGC.mount(box, { ai: false })   an app without ✨ of its own: only the Internet switch and what it stops
  *   AGC.ready()             a provider is chosen and set up
  *   AGC.on()                not Off
  *   AGC.can("web")          the chosen provider can search the web (Claude)
@@ -56,8 +57,9 @@ const AGC = (() => {
   if (!Array.isArray(P.on)) P.on = P.p !== "off" ? [P.p] : [];
   P.on = P.on.filter((id, i, a) => id !== "off" && PROV.some((x) => x[0] === id) && a.indexOf(id) === i);
   const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
-  const LOCAL = (p) => p === "off" || p === "ollama";
-  let USES = [], AIUSES = [], STILL = "";
+  const STAYS = () => PROV.filter((x) => x[0] !== "off" && LOCAL(x[0])).map((x) => x[1]).join(" and ");      // who still answers with Internet off
+  const LOCAL = (p) => p === "off" || p === "ollama" ;
+  let USES = [], AIUSES = [], STILL = "", NOAI = false;
   const reach = (p) => P.net || LOCAL(p);
   const aiOff = () => !P.on.some(reach);
   const fire = () => { vset("agnet.off", P.net ? "" : "1");      // the app's own Windows side reads it too (its logs stop)
@@ -70,7 +72,7 @@ const AGC = (() => {
   function button(t, c, fn) { const b = el("button", c || "", t); b.type = "button"; b.onclick = fn; return b; }
   function input(type, ph, val) { const i = el("input"); i.type = type; i.placeholder = ph; i.value = val || ""; i.spellcheck = false; return i; }
   const keyName = (p) => "agc.key." + p;
-  const BASE = { openrouter: "https://openrouter.ai/api/v1", ollama: "http://127.0.0.1:11434/v1" };
+  const BASE = { openrouter: "https://openrouter.ai/api/v1", ollama: "http://127.0.0.1:11434/v1"  };
   const baseOf = (p) => (p === "other" ? String(P.base || "").replace(/\/+$/, "") : BASE[p] || "");
   const needKey = (p) => p === "claude" || p === "openrouter";
   const modelOf = (p) => (P.model && P.model[p]) || "";
@@ -95,13 +97,14 @@ const AGC = (() => {
       let list = [];
       if (p === "ollama") { const r = await fetch("http://127.0.0.1:11434/api/tags"); const j = await r.json(); list = (j.models || []).map((m) => ({ id: m.name, n: m.name })); }
       else {
+
         const h = {}; const k = vget(keyName(p)); if (k) h.Authorization = "Bearer " + k;
         const r = await fetch(baseOf(p) + "/models", { headers: h }); const j = await r.json();
         list = (j.data || []).map((m) => { const free = p === "openrouter" && m.pricing && Number(m.pricing.prompt) === 0 && Number(m.pricing.completion) === 0; return { id: m.id, n: (m.name || m.id) + (free ? " · Free" : ""), free }; });
         if (p === "openrouter") list.sort((a, b) => (b.free ? 1 : 0) - (a.free ? 1 : 0) || a.n.localeCompare(b.n));
       }
       MODELS[p] = list; modelsMsg = list.length ? "" : p === "ollama" ? "No model installed in Ollama yet (ollama pull <name>)." : "No models came back.";
-    } catch (e) { modelsMsg = p === "ollama" ? "Ollama isn't answering on this PC (is it installed and running?)." : "Couldn't get the list of models. Check the address, the key and the internet connection."; }
+    } catch (e) { modelsMsg =  p === "ollama" ? "Ollama isn't answering on this PC (is it installed and running?)." : "Couldn't get the list of models. Check the address, the key and the internet connection."; }
     draw();
   }
 
@@ -117,6 +120,7 @@ const AGC = (() => {
     const sw = el("label", "agai-sw"), cb = el("input"); cb.type = "checkbox"; cb.checked = P.net; cb.setAttribute("aria-label", "Internet");
     cb.onchange = async () => { if (cb.checked) { P.net = true; saveP(); draw(); fire(); return; } cb.checked = true; if (await netOffAsk()) { P.net = false; saveP(); draw(); fire(); } };
     sw.append(cb, el("i")); nr.append(nt, sw); box.appendChild(nr);
+    if (NOAI) { nr.style.marginBottom = "0"; const s = el("div", "agai-side"); s.append(el("h5", null, "What turning Internet off stops")); const u0 = el("ul", "agai-uses"); for (const u of netList()) u0.appendChild(el("li", null, u)); s.appendChild(u0); box.appendChild(s); return; }
     const two = el("div", "agai-two"), left = el("div", "agai-left"), side = el("div", "agai-side");
     const rad = el("div", "agai-rad"); rad.setAttribute("role", "group"); rad.setAttribute("aria-label", "Who answers ✨");
     const turnOn = (id) => { if (!P.on.includes(id)) P.on = P.on.concat([id]); };
@@ -128,7 +132,7 @@ const AGC = (() => {
       b.append(tick, Object.assign(el("span"), { innerHTML: "" })); const t = b.lastChild; t.append(el("b", null, n), el("small", null, d));
       if (id !== "off" && shown && isOn) t.appendChild(el("em", "agai-ed", "Setting up ↓"));
       else if (id !== "off" && isOn) { const su = el("em", "agai-ed agai-su", "Set up ↓"); su.title = "Open its settings below (keeps it on)"; t.appendChild(su); }
-      const load = () => { if ((id === "openrouter" || id === "ollama" || id === "other") && !MODELS[id] && (id !== "other" || baseOf(id))) loadModels(id); };
+      const load = () => { if ((id === "openrouter" || id === "ollama"  || id === "other") && !MODELS[id] && (id !== "other" || baseOf(id))) loadModels(id); };
       b.onclick = async (e) => {
         if (id === "off") { if (!P.on.length) return; if (!aiOff() && !(await offAsk("Turn AI off in this app?", aiList()))) return; P.on = []; P.p = "off"; P.test = ""; saveP(); draw(); fire(); return; }
         if (isOn && e.target.closest && e.target.closest(".agai-su")) { P.p = id; P.test = ""; saveP(); draw(); load(); return; }   // "Set up ↓": open it, keep it on
@@ -152,7 +156,7 @@ const AGC = (() => {
       f.appendChild(row);
       if (!V) f.appendChild(kv("In this preview the key is only kept until the app closes."));
     }
-    if (p === "openrouter" || p === "other" || p === "ollama") {
+    if (p === "openrouter" || p === "other" || p === "ollama" ) {
       const list = MODELS[p] || [], cur = modelOf(p);
       const q = input("search", "Search models", ""), sel = el("select", "agai-model");
       const fill = () => { const w = q.value.trim().toLowerCase(); sel.textContent = ""; const o0 = el("option", null, cur ? "Model: " + cur : "Pick a model"); o0.value = cur; sel.appendChild(o0);
@@ -165,7 +169,7 @@ const AGC = (() => {
       const row = el("div", "agai-row agai-testrow"), pill = el("span", "agai-pill" + (P.testOk === true ? " ok" : P.testOk === false ? " bad" : ""), P.test || "Not tested yet");
       const tb = button("", "agai-test", async () => {
         tb.disabled = true; pill.className = "agai-pill busy"; pill.textContent = "Testing…"; const t0 = Date.now();
-        try { const j = await ask("test", { model: "claude-haiku-5-5", max_tokens: 20, messages: [{ role: "user", content: "Answer with the single word: ready" }] }), s = ((Date.now() - t0) / 1000).toFixed(1) + " s";
+        try { await ask("test", { model: "claude-haiku-5-5", max_tokens: 20, messages: [{ role: "user", content: "Answer with the single word: ready" }] }); const s = ((Date.now() - t0) / 1000).toFixed(1) + " s";
           P.test = "✓ " + name(P.p) + " answered in " + s; P.testOk = true; }
         catch (e) { P.test = "✕ " + e.message; P.testOk = false; }
         saveP(); pill.className = "agai-pill " + (P.testOk ? "ok" : "bad"); pill.textContent = P.test; tb.disabled = false;
@@ -188,8 +192,9 @@ const AGC = (() => {
 
   /* ---- what turning Internet off stops in this app: the app's own lines (AGC.netUses), then AI */
   function netList() {
+    if (NOAI) return USES.concat([STILL || "Still works: everything else in the app, and Check for updates"]);
     const ai = PROV.filter((x) => !LOCAL(x[0])).map((x) => x[1]).join(", ");
-    return USES.concat(["✨ AI through " + ai + (HAS_OLLAMA ? " (On this PC (Ollama) still works)" : ""), STILL || "Still works: everything else in the app, and Check for updates"]);
+    return USES.concat(["✨ AI through " + ai + (HAS_OLLAMA ? " (" + STAYS() + (STAYS().includes(" and ") ? " still work)" : " still works)") : ""), STILL || "Still works: everything else in the app, and Check for updates"]);
   }
   function aiList() { return AIUSES.concat(["Nothing is sent to any AI; the internet features without AI keep working", "Still works: everything else in the app"]); }
   const netOffAsk = () => offAsk("Turn the internet off in this app?", netList());
@@ -240,7 +245,7 @@ const AGC = (() => {
   async function askWith(p, app, request) {
     LAST = p;
     if (p === "off") throw new Error("AI is off (Settings → AI/Internet).");
-    if (!P.net && !LOCAL(p)) throw new Error("Internet is off in this app (Settings → AI/Internet), so " + name(p) + " can't be reached." + (HAS_OLLAMA ? " On this PC (Ollama) still works." : ""));
+    if (!P.net && !LOCAL(p)) throw new Error("Internet is off in this app (Settings → AI/Internet), so " + name(p) + " can't be reached." + (HAS_OLLAMA ? " " + STAYS() + (STAYS().includes(" and ") ? " still work." : " still works.") : ""));
 
     if (!readyP(p)) throw new Error("Finish setting up " + name(p) + " first (Settings → AI/Internet): " + (needKey(p) && !vget(keyName(p)) ? "the key" : p === "other" && !baseOf(p) ? "the address" : "the model") + " is missing.");
     if (p === "claude") {
@@ -279,13 +284,15 @@ const AGC = (() => {
     return out;
   }
   function jsonIn(s) { const t = String(s || ""); const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b <= a) return null; try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; } }
+
   async function askOpenAI(p, request) {
+
     const model = modelOf(p), body = toOpenAI(request, model), h = { "Content-Type": "application/json" }, k = vget(keyName(p));
     if (k) h.Authorization = "Bearer " + k;
     if (p === "openrouter") { h["HTTP-Referer"] = "https://github.com/SirGoldenTaco"; h["X-Title"] = "aGolden app"; }
     const call = async (b) => {
       let r; try { r = await fetch(baseOf(p) + "/chat/completions", { method: "POST", headers: h, body: JSON.stringify(b) }); }
-      catch (e) { throw new Error(p === "ollama" ? "Ollama isn't answering on this PC (is it running?)." : "Couldn't reach " + name(p) + ". Check the internet connection."); }
+      catch (e) { throw new Error( p === "ollama" ? "Ollama isn't answering on this PC (is it running?)." : "Couldn't reach " + name(p) + ". Check the internet connection."); }
       const j = await r.json().catch(() => null);
       if (!r.ok) { const m = (j && j.error && (j.error.message || j.error)) || "(" + r.status + ")"; const e = new Error(name(p) + " couldn't answer: " + m); e.status = r.status; throw e; }
       return j;
@@ -293,12 +300,15 @@ const AGC = (() => {
     let j, viaText = false;
     try { j = await call(body); }
     catch (e) {
+
+      {
       if (!body.tools || !(e.status >= 400 && e.status < 500)) throw e;
       // a model without tools: ask for the JSON in plain text instead
       const t = body.tools[0].function; viaText = t.name;
       const b2 = Object.assign({}, body); delete b2.tools; delete b2.tool_choice;
       b2.messages = body.messages.concat([{ role: "user", content: "Answer only with one JSON object for \"" + t.name + "\" that matches this JSON schema, nothing else:\n" + JSON.stringify(t.parameters) }]);
       j = await call(b2);
+      }
     }
     const m = (j && j.choices && j.choices[0] && j.choices[0].message) || {}, content = [];
     if (m.content) content.push({ type: "text", text: typeof m.content === "string" ? m.content : String(m.content) });
@@ -359,7 +369,7 @@ const AGC = (() => {
     document.documentElement.classList.toggle("ag-ai-off", aiOff()); document.documentElement.classList.toggle("ag-net-off", !P.net);
     vset("agnet.off", P.net ? "" : "1");      // at start too: the app's Windows side (Backup to WebDAV, logs) knows it from the first start
   } catch (e) {}
-  return { mount(b) { box = b; draw(); }, ready, on: () => !aiOff(), net: () => !!P.net, netUses(list) { USES = (list || []).slice(); draw(); }, netStill(line) { STILL = line || ""; draw(); }, aiUses(list) { AIUSES = (list || []).slice(); draw(); }, can: (w) => (w === "web" ? usable().some((p) => p === "claude" ) : false), list: () => usable().slice(), ask,
+  return { mount(b, o) { box = b; NOAI = !!(o && o.ai === false); draw(); }, ready, on: () => !aiOff(), net: () => !!P.net, netUses(list) { USES = (list || []).slice(); draw(); }, netStill(line) { STILL = line || ""; draw(); }, aiUses(list) { AIUSES = (list || []).slice(); draw(); }, can: (w) => (w === "web" ? usable().some((p) => p === "claude" ) : false), list: () => usable().slice(), ask,
     pick: async (app) => { if (!P.on.length) throw new Error("AI is off (Settings → AI/Internet)."); const l = usable(); if (!l.length) return P.on.find(reach) || P.on[0]; if (l.length === 1) return l[0];
       const p = await choose(app, l); if (!p) { const e = new Error("Cancelled: no AI was picked."); e.name = "AbortError"; e.cancelled = true; throw e; } return p; },
     askAs: (p, app, request) => askWith(p, app, request), text, tool, md, name, provider: () => P.p };

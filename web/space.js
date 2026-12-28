@@ -80,7 +80,6 @@ const SPACE = (() => {
       const ea = $("wzEmptyActs"); ea.textContent = "";
       if (DRV.length > 1) ea.appendChild(btn("Scan all drives", "small", () => scanAll()));
       for (const d of DRV.slice(0, 6)) ea.appendChild(btn("Scan " + (String(d.path).replace(/[\\/]+$/, "") || d.path), "small", () => scanHere(d.path)));
-      ea.appendChild(btn("Scan a folder…", "ghost small", () => $("scanFolder").click()));
       if (!em.hidden) { const top = em.getBoundingClientRect().top; em.style.height = Math.max(320, window.innerHeight - top - 70) + "px"; }
     }
     // the picked drive (or folder) at a glance: how full, what takes the room (click a colour to light it up), in words
@@ -510,7 +509,7 @@ const SPACE = (() => {
   // Settings → Space view: the same switches as ☰ Columns & panels for the parts of the page (owner rule: every on/off is in Settings)
   function drawSetParts() {
     const box = $("oParts"); if (!box) return; box.textContent = "";
-    for (const [k, label, hint] of [["p-map", "Show the map", "Off: it folds into a thin strip on the right, with its Show button."], ["p-big", "Show the biggest files", "The list under the tree. Off: its Show button waits in the bottom line."], ["p-ext", "Show the kinds of files", "The list beside the biggest files. Off: its Show button waits in the bottom line."], ["p-sel", "Show the selection details", "Size, room used and free, at the top."], ["p-status", "Show the path under the mouse", "The bottom line."]]) {
+    for (const [k, label, hint] of [["p-map", "Show the map", "Off: it folds into a thin strip on the right, with its Show button."], ["p-big", "Show the biggest files", "The list under the tree. Off: its Show button waits in the bottom line."], ["p-ext", "Show the kinds of files", "The list beside the biggest files. Off: its Show button waits in the bottom line."], ["p-sel", "Show the selection details", "Size, room used and free, at the top."], ["p-status", "Show the path under the mouse", "The bottom line."]].filter((x) => !PHONE || x[0] !== "p-status")) {
       const r = el("div", "sw"), t = el("div", "t", label); t.appendChild(el("small", null, hint));
       const l = el("label", "tg"), c = el("input"); c.type = "checkbox"; c.checked = !hiddenCols.has(k); c.onchange = () => setShown(k, c.checked); l.append(c, el("i")); r.append(t, l); box.appendChild(r);
     }

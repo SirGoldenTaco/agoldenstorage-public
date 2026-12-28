@@ -21,8 +21,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0       # the whole history, for the release's list of changed files
-      - name: Version 1.x (build number)
-        run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
+      - name: Version from CHANGELOG.md
+        run: |
+          v=$(grep -m1 -E '^## ' CHANGELOG.md | grep -oE '[0-9]+(\.[0-9]+){1,2}[[:space:]]*$' | tr -d '[:space:]')
+          [ -n "$v" ] || { echo "CHANGELOG.md's top heading has no version"; exit 1; }
+          echo "APP_VERSION=$v" >> "$GITHUB_ENV"
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac
+          echo "APP_VERSION3=$v" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v7
         with:
@@ -31,7 +36,7 @@ jobs:
         working-directory: desktop
         run: |
           rm -rf web && cp -r ../web web
-          npm pkg set version="${{ env.APP_VERSION }}.0"
+          npm pkg set version="${{ env.APP_VERSION3 }}"
           npm install --no-audit --no-fund
           if [ -f helper/AgHelper.cs ]; then node helper/build.js; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
           npm run dist
@@ -107,23 +112,19 @@ jobs:
         run: |
           gh release create "v${{ env.APP_VERSION }}" aGoldenStorage.exe -R "${{ github.repository }}" \
             --title "aGoldenStorage ${{ env.APP_VERSION }}" --draft --notes-file release-body.md
-      - name: Keep only the 3 newest versions
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release list -L 300 --exclude-drafts --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' -R "$GITHUB_REPOSITORY" |
-          while read -r t; do
-            [ -n "$t" ] && gh release delete "$t" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          done
 
   linux:
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Version 1.x (build number)
-        run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
+      - name: Version from CHANGELOG.md
+        run: |
+          v=$(grep -m1 -E '^## ' CHANGELOG.md | grep -oE '[0-9]+(\.[0-9]+){1,2}[[:space:]]*$' | tr -d '[:space:]')
+          [ -n "$v" ] || { echo "CHANGELOG.md's top heading has no version"; exit 1; }
+          echo "APP_VERSION=$v" >> "$GITHUB_ENV"
+          case "$v" in *.*.*) ;; *) v="$v.0" ;; esac
+          echo "APP_VERSION3=$v" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -131,7 +132,7 @@ jobs:
         working-directory: desktop
         run: |
           rm -rf web && cp -r ../web web
-          npm pkg set version="${{ env.APP_VERSION }}.0"
+          npm pkg set version="${{ env.APP_VERSION3 }}"
           npm install --no-audit --no-fund
           npm run dist:linux
           cp dist/aGoldenStorage.AppImage ../aGoldenStorage.AppImage
