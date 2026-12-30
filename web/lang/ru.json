@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "Выберите столбцы и части страницы для отображения",
  "Choose where to put it back.": "Выберите, куда поместить обратно.",
  "Choose…": "Выбрать…",
- "Claude API key (sk-ant-…)": "Ключ API Claude (sk-ant-…)",
  "Clean": "Очистить",
  "Clean ": "Очистить ",
  "Clean up": "Очистить",
@@ -870,5 +869,6 @@
  "Where to put it back": "Куда вернуть",
  "Any part of the split file, or its agsplit.json": "Любая часть разделённого файла или его agsplit.json",
  "The setup to run and watch": "Установщик, который нужно запустить и отследить",
- "Choose a folder": "Выбрать папку"
+ "Choose a folder": "Выбрать папку",
+ "That drive's list is already being made.": "Список этого диска уже составляется."
 }

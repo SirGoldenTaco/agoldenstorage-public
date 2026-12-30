@@ -1,5 +1,7 @@
-<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
+<!-- source-sha256: 71e22a0f5650334f99efc9d7a32890c92309572da4ddb90dad40e0cedb1a1081 -->
 > 이 페이지는 기계 번역되었으며 오류가 있을 수 있습니다. 영어 페이지가 기준입니다: [README.md](README.md)
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenStorage" width="100%"></p>
 
 # aGoldenStorage
 
@@ -207,7 +209,7 @@ npm run dist
 
 ## 변경 사항
 
-[CHANGELOG.md](CHANGELOG.md)를 참조하세요.
+[CHANGELOG.md](CHANGELOG.md)를 참조하세요. 앱에서는 **설정 → 아이디어 제안 또는 버그 신고** (이 페이지가 열리며, 앱 자체는 아무것도 보내지 않습니다).
 
 ## 라이선스
 

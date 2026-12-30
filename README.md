@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenStorage" width="100%"></p>
+
 # aGoldenStorage
 
 What takes room on your drives, cleaning it up, and splitting a big file over several drives. For Windows and Linux. Everything stays on your computer: nothing
@@ -302,7 +304,7 @@ npm run dist
 
 ## What changed
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md). In the app: **Settings → Suggest or report a bug** (it opens this page; the app itself sends nothing).
 
 ## Licence
 

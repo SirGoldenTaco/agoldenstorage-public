@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "選擇欄位和要顯示的頁面部分",
  "Choose where to put it back.": "選擇將其放回的位置。",
  "Choose…": "選擇…",
- "Claude API key (sk-ant-…)": "Claude API 金鑰 (sk-ant-…)",
  "Clean": "清理",
  "Clean ": "清理 ",
  "Clean up": "清理",
@@ -870,5 +869,6 @@
  "Where to put it back": "放回到哪裡",
  "Any part of the split file, or its agsplit.json": "分割檔案的任一部分，或其 agsplit.json",
  "The setup to run and watch": "要執行並監看的安裝程式",
- "Choose a folder": "選擇資料夾"
+ "Choose a folder": "選擇資料夾",
+ "That drive's list is already being made.": "該磁碟機的清單已在建立中。"
 }

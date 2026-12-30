@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "Escolha as colunas e as partes da página a serem exibidas",
  "Choose where to put it back.": "Escolha onde colocá-lo de volta.",
  "Choose…": "Escolher…",
- "Claude API key (sk-ant-…)": "Chave da API Claude (sk-ant-…)",
  "Clean": "Limpar",
  "Clean ": "Limpar ",
  "Clean up": "Limpar",
@@ -870,5 +869,6 @@
  "Where to put it back": "Onde colocar de volta",
  "Any part of the split file, or its agsplit.json": "Qualquer parte do arquivo dividido, ou o seu agsplit.json",
  "The setup to run and watch": "O instalador a executar e observar",
- "Choose a folder": "Escolher pasta"
+ "Choose a folder": "Escolher pasta",
+ "That drive's list is already being made.": "A lista dessa unidade já está sendo criada."
 }

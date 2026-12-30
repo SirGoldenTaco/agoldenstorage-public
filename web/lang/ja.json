@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "列とページに表示する部分を選択",
  "Choose where to put it back.": "元に戻す場所を選択してください。",
  "Choose…": "選択…",
- "Claude API key (sk-ant-…)": "Claude API キー (sk-ant-…)",
  "Clean": "クリーン",
  "Clean ": "クリーン ",
  "Clean up": "クリーンアップ",
@@ -870,5 +869,6 @@
  "Where to put it back": "元に戻す場所",
  "Any part of the split file, or its agsplit.json": "分割ファイルのどれか 1 つ、またはその agsplit.json",
  "The setup to run and watch": "実行して見守るセットアップ",
- "Choose a folder": "フォルダーを選択"
+ "Choose a folder": "フォルダーを選択",
+ "That drive's list is already being made.": "そのドライブの一覧はすでに作成中です。"
 }

@@ -1,0 +1,12 @@
+name: An idea
+description: Something aGoldenStorage could do or explain better
+body:
+  - type: markdown
+    attributes:
+      value: "Please keep personal details out (names, email addresses, file paths with your user name). This page is public."
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea, and what it would help with
+    validations:
+      required: true

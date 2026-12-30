@@ -1,5 +1,7 @@
-<!-- source-sha256: 99f76ace27cf632d78ad64f1ea925519921acc9bf9e9f7373e4ddc8d7b4ed39a -->
+<!-- source-sha256: 71e22a0f5650334f99efc9d7a32890c92309572da4ddb90dad40e0cedb1a1081 -->
 > Esta página foi traduzida automaticamente e pode conter erros. A página em inglês é a referência: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenStorage" width="100%"></p>
 
 # aGoldenStorage
 
@@ -277,7 +279,7 @@ npm run dist
 
 ## O que mudou
 
-Veja [CHANGELOG.md](CHANGELOG.md).
+Veja [CHANGELOG.md](CHANGELOG.md). No app: **Configurações → Sugerir uma ideia ou relatar um bug** (abre esta página; o app em si não envia nada).
 
 ## Licença
 

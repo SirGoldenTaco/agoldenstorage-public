@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "열과 페이지에 표시할 부분을 선택하세요.",
  "Choose where to put it back.": "원래대로 복원할 위치를 선택하세요.",
  "Choose…": "선택…",
- "Claude API key (sk-ant-…)": "Claude API 키 (sk-ant-…)",
  "Clean": "정리",
  "Clean ": "정리 ",
  "Clean up": "정리하기",
@@ -870,5 +869,6 @@
  "Where to put it back": "되돌려 놓을 위치",
  "Any part of the split file, or its agsplit.json": "나뉜 파일의 아무 조각 또는 agsplit.json",
  "The setup to run and watch": "실행하고 지켜볼 설치 프로그램",
- "Choose a folder": "폴더 선택"
+ "Choose a folder": "폴더 선택",
+ "That drive's list is already being made.": "그 드라이브의 목록은 이미 만드는 중입니다."
 }

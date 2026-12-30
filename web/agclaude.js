@@ -110,7 +110,7 @@ const AGC = (() => {
 
   /* ---- Settings: the choice on the left, where it goes on the right (mock-up D, owner 12-08) */
   // whole sentences, never joined from pieces: the translations are looked up by the whole English sentence (12-21)
-  const offLine = () => (HAS_OLLAMA
+  const offLine = () => (NOAI ? (STILL ? "Off: nothing in this app goes online by itself." : "Off: nothing in this app goes online by itself. Check for updates has its own switches under Updates.") : HAS_OLLAMA
     ? (STILL ? "Off: nothing in this app goes online by itself; only On this PC (Ollama) can still answer ✨." : "Off: nothing in this app goes online by itself; only On this PC (Ollama) can still answer ✨. Check for updates has its own switches under Updates.")
     : (STILL ? "Off: nothing in this app goes online by itself, so no ✨ ask can be answered." : "Off: nothing in this app goes online by itself, so no ✨ ask can be answered. Check for updates has its own switches under Updates."));
   function draw() {
@@ -274,7 +274,7 @@ const AGC = (() => {
       if (toolText) parts.push({ type: "text", text: toolText });
       msgs.push({ role: m.role, content: parts.length === 1 && parts[0].type === "text" ? parts[0].text : parts });
     }
-    const out = { model, messages: msgs, max_tokens: request.max_tokens || 1024 };
+    const out = { model, messages: msgs, max_tokens: (request.max_tokens || 1024) + 4096 };      // room to think first: a thinking model's thoughts count too, and a short limit left nothing for the answer (owner 12-29)
     if (request.temperature != null) out.temperature = request.temperature;
     const tools = (request.tools || []).filter((t) => t.input_schema);          // a server tool (web search) is Claude's only
     if (tools.length) {
@@ -311,7 +311,9 @@ const AGC = (() => {
       }
     }
     const m = (j && j.choices && j.choices[0] && j.choices[0].message) || {}, content = [];
-    if (m.content) content.push({ type: "text", text: typeof m.content === "string" ? m.content : String(m.content) });
+    const said = String(m.content || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+    if (said) content.push({ type: "text", text: said });
+    else if (!(m.tool_calls || []).length) throw new Error(name(p) + (j && j.choices && j.choices[0] && j.choices[0].finish_reason === "length" ? " was still thinking when its room ran out. Try again, or pick a model that thinks less (Settings → AI/Internet)." : " sent an empty answer. Try again, or pick another model (Settings → AI/Internet)."));
     for (const tc of m.tool_calls || []) { let inp = {}; try { inp = JSON.parse(tc.function.arguments || "{}"); } catch (e) { inp = jsonIn(tc.function.arguments) || {}; } content.push({ type: "tool_use", id: tc.id || "t", name: tc.function.name, input: inp }); }
     const wanted = (request.tools || []).find((t) => t.input_schema);
     if (wanted && !content.some((c) => c.type === "tool_use")) { const inp = jsonIn(m.content); if (inp) content.push({ type: "tool_use", id: "t", name: viaText || wanted.name, input: inp }); }

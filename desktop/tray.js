@@ -194,6 +194,7 @@ function pageScript(ui) {
  * extend("folder", async (value, sender) => answer) answers window.trayOpt({ __x: "folder", v: value }). */
 const EXT = {};
 exports.extend = (key, fn) => { EXT[key] = fn; };
+EXT.win = (v, sender) => { try { return require("./frame").act(v, sender); } catch { return null; } };      // the app's own window frame (frame.js); an app without it keeps Windows' bar
 // "This app's folder": C:\Users\<you>\aGolden\<app> (~/aGolden/<app>), where it keeps everything (Settings, Files, bin),
 // wherever its .exe / AppImage sits; none while it isn't built
 function appDir() {

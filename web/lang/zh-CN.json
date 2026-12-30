@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "选择列和要显示的页面部分",
  "Choose where to put it back.": "选择放回的位置。",
  "Choose…": "选择…",
- "Claude API key (sk-ant-…)": "Claude API 密钥 (sk-ant-…)",
  "Clean": "清理",
  "Clean ": "清理 ",
  "Clean up": "清理",
@@ -870,5 +869,6 @@
  "Where to put it back": "放回到哪里",
  "Any part of the split file, or its agsplit.json": "拆分文件的任意一部分，或其 agsplit.json",
  "The setup to run and watch": "要运行并监视的安装程序",
- "Choose a folder": "选择文件夹"
+ "Choose a folder": "选择文件夹",
+ "That drive's list is already being made.": "该驱动器的列表已在生成中。"
 }

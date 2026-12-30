@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "Kies de kolommen en de delen van de pagina die je wilt zien",
  "Choose where to put it back.": "Kies waar je het terug wilt plaatsen.",
  "Choose…": "Kies…",
- "Claude API key (sk-ant-…)": "Claude API sleutel (sk-ant-…)",
  "Clean": "Opschonen",
  "Clean ": "Opschonen ",
  "Clean up": "Opruimen",
@@ -870,5 +869,6 @@
  "Where to put it back": "Waar het terug moet komen",
  "Any part of the split file, or its agsplit.json": "Een willekeurig deel van het gesplitste bestand, of zijn agsplit.json",
  "The setup to run and watch": "Het installatieprogramma om te starten en te volgen",
- "Choose a folder": "Map kiezen"
+ "Choose a folder": "Map kiezen",
+ "That drive's list is already being made.": "De lijst van die schijf wordt al gemaakt."
 }

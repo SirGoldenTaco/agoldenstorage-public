@@ -52,7 +52,6 @@
  "Choose the columns and the parts of the page to show": "Sütunları ve sayfanın gösterilecek bölümlerini seçin",
  "Choose where to put it back.": "Geri koyulacak yeri seçin.",
  "Choose…": "Seç…",
- "Claude API key (sk-ant-…)": "Claude API anahtarı (sk-ant-…)",
  "Clean": "Temizle",
  "Clean ": "Temizle ",
  "Clean up": "Temizle",
@@ -870,5 +869,6 @@
  "Where to put it back": "Nereye geri konacağı",
  "Any part of the split file, or its agsplit.json": "Bölünmüş dosyanın herhangi bir parçası veya agsplit.json dosyası",
  "The setup to run and watch": "Çalıştırılıp izlenecek kurulum",
- "Choose a folder": "Klasör seç"
+ "Choose a folder": "Klasör seç",
+ "That drive's list is already being made.": "O sürücünün listesi zaten hazırlanıyor."
 }
